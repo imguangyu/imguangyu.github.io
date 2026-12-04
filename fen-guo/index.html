@@ -59,6 +59,13 @@
       .hint{ margin:.5rem 0 0; font-size:.75rem; color:var(--dim); }
       .hint.err{ color:var(--lose-fg); }
 
+      /* ---------- tabs ---------- */
+      .tab-bar{ margin-top:1.25rem; display:flex; gap:.5rem; }
+      .tab-btn{ flex:1; min-width:0; border:1px solid var(--border); border-radius:999px;
+        padding:.6rem .25rem; font-family:var(--font-display); font-size:.9375rem;
+        color:var(--dim); background:var(--surface); min-height:2.75rem; }
+      .tab-btn[aria-selected="true"]{ background:var(--accent-ink); border-color:var(--accent-ink); color:#f6e7d8; }
+
       /* ---------- lists ---------- */
       section.list-sec{ margin-top:1.5rem; }
       .sec-head{ display:flex; align-items:baseline; justify-content:space-between; padding:0 .25rem; }
@@ -245,23 +252,39 @@
           <p class="hint" id="search-hint">队友的、对手的、职业比赛的——有 ID 就能分。</p>
         </form>
 
-        <section class="list-sec" aria-label="开黑车队开黑局">
+        <nav class="tab-bar" role="tablist" aria-label="区域切换">
+          <button type="button" class="tab-btn" role="tab" data-tab="squad" aria-selected="true" aria-controls="panel-squad">开黑局</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="mine" aria-selected="false" aria-controls="panel-mine">我的卷宗</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="senge" aria-selected="false" aria-controls="panel-senge">森神单排区</button>
+        </nav>
+
+        <section class="list-sec tab-panel" id="panel-squad" aria-label="开黑车队开黑局">
           <div class="sec-head">
             <h2>开黑车队 · 开黑局</h2>
             <span class="side">全队都算</span>
           </div>
-          <p class="sec-note">车队成员两人以上同队的局都在这儿——你不在的那几场也算。赢了庆功，输了分锅。</p>
+          <p class="sec-note">车队成员两人以上同队的局都在这儿——你不在的那几场也算。赢了庆功，输了分锅。自定义游戏不算，已剔除。</p>
           <div id="squad-body"><p class="state-msg">正在挨个问车队成员的战绩…</p></div>
         </section>
 
-        <section class="list-sec" aria-label="我的比赛">
+        <section class="list-sec tab-panel" id="panel-mine" aria-label="我的比赛" hidden>
           <div class="sec-head">
             <h2 id="my-title">揍敌客 的卷宗</h2>
             <span class="side" id="my-rank"></span>
           </div>
-          <p class="sec-note">点开任意一场：输了开庭分锅，赢了摆庆功宴。</p>
+          <p class="sec-note">点开任意一场：输了开庭分锅，赢了摆庆功宴。自定义游戏已剔除，不在这儿露面。</p>
           <div id="my-body"><p class="state-msg">正在调取卷宗…</p></div>
           <div id="my-more"></div>
+        </section>
+
+        <section class="list-sec tab-panel" id="panel-senge" aria-label="森神单排区" hidden>
+          <div class="sec-head">
+            <h2>森神单排区</h2>
+            <span class="side" id="senge-rank"></span>
+          </div>
+          <p class="sec-note">森哥一个人单排的局——只收组队人数为 1 的对局，跟车队开黑的在隔壁 tab。点开照样分锅 / 庆功，按森神那一边判。</p>
+          <div id="senge-body"><p class="state-msg">正在调取森神的单排卷宗…</p></div>
+          <div id="senge-more"></div>
         </section>
 
         <details class="deploy">
@@ -314,6 +337,12 @@ var SQUAD = [
   { accountId: 140065626, person: "nanshou", label: "难受" }
 ];
 var SQUAD_BY_ACCOUNT = new Map(SQUAD.map(function(m){ return [m.accountId, m]; }));
+var SENGE_ACCOUNT_ID = 463778089;
+/* 自定义游戏不进任何列表：game_mode 15 = 自定义模式，19 = 活动模式，lobby_type 12 = 活动大厅（街机自定义局）。 */
+function isCustomGame(row){
+  if (!row) return false;
+  return row.game_mode === 15 || row.game_mode === 19 || row.lobby_type === 12;
+}
 
 /* ---------------- small helpers ---------------- */
 function esc(s){
@@ -797,12 +826,15 @@ function isParsedMatch(match){
     match.players.some(function(p){ return p.deaths_log != null; });
 }
 
-function analyzeMatch(match){
+function analyzeMatch(match, focusAccountId){
   var parsed = isParsedMatch(match);
   var loserIsRadiant = !match.radiant_win;
   var premadeSide = squadPremadeSide(match);
   var userSidePlayer = match.players.find(function(p){ return p.account_id === USER_ACCOUNT_ID; });
-  var focusIsRadiant = premadeSide != null ? premadeSide
+  var focusPlayer = focusAccountId != null
+    ? match.players.find(function(p){ return p.account_id === focusAccountId; }) : null;
+  var focusIsRadiant = focusPlayer ? focusPlayer.isRadiant
+    : premadeSide != null ? premadeSide
     : userSidePlayer ? userSidePlayer.isRadiant : loserIsRadiant;
   var focusWon = focusIsRadiant === match.radiant_win;
   var focusTeam = match.players.filter(function(p){ return p.isRadiant === focusIsRadiant; });
@@ -1184,7 +1216,8 @@ function analyzeMatch(match){
         senPlaced: p.sen_placed != null ? p.sen_placed : null,
         rankTier: p.rank_tier != null ? p.rank_tier : null,
         rankLabel: rank,
-        isUser: p.account_id === USER_ACCOUNT_ID
+        isUser: p.account_id === USER_ACCOUNT_ID,
+        isSenge: p.account_id === SENGE_ACCOUNT_ID
       };
     });
 
@@ -1216,7 +1249,9 @@ function analyzeMatch(match){
     storySegments: story.segments,
     userInMatch: userPlayer != null,
     userWon: userPlayer ? userPlayer.isRadiant === match.radiant_win : null,
-    userHeroId: userPlayer ? userPlayer.hero_id : null
+    userHeroId: userPlayer ? userPlayer.hero_id : null,
+    focusAccountId: focusPlayer ? focusAccountId : null,
+    focusWon: focusPlayer ? focusPlayer.isRadiant === match.radiant_win : null
   };
 }
 </script>
@@ -1282,26 +1317,28 @@ async function pollForParsed(matchId, current, onTick){
 }
 
 /* ================= 列表数据 ================= */
-async function loadMyMatches(offset){
-  var profilePromise = fetchJson(API + "/players/" + USER_ACCOUNT_ID, { retries: 1 });
+async function loadPlayerMatches(accountId, offset, keepRow){
+  var profilePromise = fetchJson(API + "/players/" + accountId, { retries: 1 });
   var rows;
   if (offset === 0) {
-    rows = await fetchJson(API + "/players/" + USER_ACCOUNT_ID + "/recentMatches", { retries: 1 });
+    rows = await fetchJson(API + "/players/" + accountId + "/recentMatches", { retries: 1 });
   } else {
-    var project = ["hero_id","start_time","kills","deaths","assists","gold_per_min","hero_damage"]
+    var project = ["hero_id","start_time","kills","deaths","assists","gold_per_min","hero_damage","game_mode","lobby_type","party_size"]
       .map(function(p){ return "project=" + p; }).join("&");
-    rows = await fetchJson(API + "/players/" + USER_ACCOUNT_ID + "/matches?limit=" + PAGE_SIZE + "&offset=" + offset + "&" + project,
+    rows = await fetchJson(API + "/players/" + accountId + "/matches?limit=" + PAGE_SIZE + "&offset=" + offset + "&" + project,
       { timeoutMs: 15000, retries: 1 });
   }
   var profile = await profilePromise;
-  var profileName = (profile && profile.profile && profile.profile.personaname) || "揍敌客";
+  var profileName = (profile && profile.profile && profile.profile.personaname) || "";
   var rl = rankLabel(profile ? profile.rank_tier : null);
   if (!rows) return { ok: false, profileName: profileName, rankLabel: rl, matches: [], hasMore: false };
+  var hasMore = rows.length === PAGE_SIZE;
+  var kept = rows.filter(function(r){ return !isCustomGame(r) && (!keepRow || keepRow(r)); });
   return {
     ok: true,
     profileName: profileName,
     rankLabel: rl,
-    matches: rows.map(function(r){
+    matches: kept.map(function(r){
       return {
         matchId: Number(r.match_id),
         heroId: r.hero_id,
@@ -1315,11 +1352,21 @@ async function loadMyMatches(offset){
         gpm: r.gold_per_min || 0,
         heroDamage: r.hero_damage || 0,
         ranked: r.lobby_type === 7,
-        gameMode: r.game_mode
+        gameMode: r.game_mode,
+        partySize: r.party_size != null ? r.party_size : null
       };
     }),
-    hasMore: rows.length === PAGE_SIZE
+    hasMore: hasMore
   };
+}
+async function loadMyMatches(offset){
+  var res = await loadPlayerMatches(USER_ACCOUNT_ID, offset, null);
+  if (!res.profileName) res.profileName = "揍敌客";
+  return res;
+}
+async function loadSengeMatches(offset){
+  /* 森神单排区：只收组队人数明确为 1 的局——跟人开黑的归开黑区。 */
+  return loadPlayerMatches(SENGE_ACCOUNT_ID, offset, function(r){ return r.party_size === 1; });
 }
 
 async function loadSquadMatches(){
@@ -1332,6 +1379,7 @@ async function loadSquadMatches(){
     var rows = perAccount[i];
     if (!rows) return;
     rows.forEach(function(row){
+      if (isCustomGame(row)) return;
       var matchId = Number(row.match_id);
       var acc = byMatch.get(matchId);
       if (!acc) {
@@ -1506,12 +1554,14 @@ function showVerdictView(){
 /* ---------- 我的比赛 ---------- */
 var myState = { offset: 0, hasMore: false, loading: false, loaded: false, laterFailed: false };
 
-function myRowHtml(row){
-  return '<button type="button" class="row-btn" data-open-match="' + row.matchId + '" aria-label="分锅分析比赛 ' + row.matchId + '，' + esc(row.heroCn) + '，' + (row.won ? "胜利" : "败北") + '">' +
+function myRowHtml(row, focusAccountId){
+  var focusAttr = focusAccountId != null ? ' data-focus-account="' + focusAccountId + '"' : "";
+  var soloPill = focusAccountId != null ? '<span class="pill neutral">单排</span>' : "";
+  return '<button type="button" class="row-btn" data-open-match="' + row.matchId + '"' + focusAttr + ' aria-label="分锅分析比赛 ' + row.matchId + '，' + esc(row.heroCn) + '，' + (row.won ? "胜利" : "败北") + '">' +
     heroImgHtml(row.heroId, "thumb-list") +
     '<span class="row-main">' +
       '<span class="row-line1"><span class="row-title">' + esc(row.heroCn) + '</span>' +
-      '<span class="pill ' + (row.won ? "win" : "lose") + '">' + (row.won ? "胜" : "负") + '</span>' +
+      '<span class="pill ' + (row.won ? "win" : "lose") + '">' + (row.won ? "胜" : "负") + '</span>' + soloPill +
       '<span class="row-meta">' + (row.ranked ? "天梯" : "普通") + ' · ' + fmtDuration(row.duration) + '</span></span>' +
       '<span class="row-line2">K/D/A ' + row.kills + '/' + row.deaths + '/' + row.assists + ' · 伤害 ' + fmtNum(row.heroDamage) + ' · GPM ' + row.gpm + '</span>' +
       '<span class="row-line3">' + fmtDate(row.startTime) + ' ' + fmtTime(row.startTime) + ' · 比赛 ' + row.matchId + '</span>' +
@@ -1570,6 +1620,65 @@ async function loadMyPage(offset, reset){
   renderMyMore();
 }
 
+/* ---------- 森神单排区 ---------- */
+var sengeState = { offset: 0, hasMore: false, loading: false, loaded: false, laterFailed: false };
+
+function sengeRowHtml(row){ return myRowHtml(row, SENGE_ACCOUNT_ID); }
+function renderSengeMore(){
+  var box = $("senge-more");
+  if (sengeState.loading) {
+    box.innerHTML = '<button type="button" class="btn-more" disabled>正在翻森神的单排卷宗…</button>';
+  } else if (sengeState.hasMore) {
+    box.innerHTML = '<button type="button" class="btn-more" id="senge-more-btn">加载更多单排比赛</button>';
+    $("senge-more-btn").addEventListener("click", function(){ loadSengePage(sengeState.offset); });
+  } else if (sengeState.laterFailed) {
+    box.innerHTML = '<div class="state-msg">更早的单排卷宗这次没调出来，OpenDota 那头又卡住了。<br>' +
+      '<button type="button" class="btn-outline" id="senge-retry-btn">重新调取</button></div>';
+    $("senge-retry-btn").addEventListener("click", function(){ loadSengePage(0, true); });
+  } else if (sengeState.loaded) {
+    box.innerHTML = '<p class="list-end">单排卷宗到底了。</p>';
+  } else {
+    box.innerHTML = "";
+  }
+}
+async function loadSengePage(offset, reset){
+  if (sengeState.loading) return;
+  sengeState.loading = true;
+  if (offset === 0) { $("senge-body").innerHTML = '<p class="state-msg">正在调取森神的单排卷宗…</p>'; $("senge-more").innerHTML = ""; }
+  else renderSengeMore();
+  var res = await loadSengeMatches(offset);
+  sengeState.loading = false;
+  if (offset === 0) {
+    $("senge-rank").textContent = (res.profileName || "森哥") + (res.rankLabel ? " · " + res.rankLabel : "");
+    if (!res.ok) {
+      $("senge-body").innerHTML = '<div class="state-msg">OpenDota 暂时没应声，森神的单排卷宗没调出来。<br>' +
+        '<button type="button" class="btn-outline" id="senge-retry-btn">重新调取</button></div>';
+      $("senge-retry-btn").addEventListener("click", function(){ loadSengePage(0, true); });
+      $("senge-more").innerHTML = "";
+      return;
+    }
+    if (res.matches.length === 0) {
+      $("senge-body").innerHTML = '<p class="state-msg">最近没查到森神的单排局——这阵子他都在跟车队开黑。</p>';
+    } else {
+      $("senge-body").innerHTML = res.matches.map(sengeRowHtml).join("");
+    }
+    sengeState.offset = PAGE_SIZE;
+    sengeState.hasMore = res.hasMore;
+    sengeState.loaded = true;
+    sengeState.laterFailed = false;
+  } else {
+    if (!res.ok) {
+      sengeState.laterFailed = true;
+      sengeState.hasMore = false;
+    } else {
+      $("senge-body").insertAdjacentHTML("beforeend", res.matches.map(sengeRowHtml).join(""));
+      sengeState.offset = offset + PAGE_SIZE;
+      sengeState.hasMore = res.hasMore;
+    }
+  }
+  renderSengeMore();
+}
+
 /* ---------- 开黑车队 ---------- */
 function squadRowHtml(row){
   var names = row.members.map(function(m){ return m.label; }).join("、");
@@ -1619,7 +1728,7 @@ function scrollHtml(v){
   var topStrip = "";
   if (top) {
     topStrip = '<div class="scroll-top-strip">' + heroImgHtml(top.heroId, "thumb-top") +
-      '<div style="min-width:0"><p class="tname">' + esc(top.name) + (top.isUser ? "（就是你）" : "") + '</p>' +
+      '<div style="min-width:0"><p class="tname">' + esc(top.name) + (top.isUser ? "（就是你）" : (top.isSenge ? "（森神）" : "")) + '</p>' +
       '<p class="tsub">' + esc(top.heroCn) + ' · ' + top.position + '号位（推定）' +
       (top.laneLabel ? ' · 出门' + esc(top.laneLabel) : "") + ' · ' + (celebration ? "功劳占比" : "责任占比") + ' ' + top.sharePct + '%</p></div></div>';
     /* top strip thumb sizing via cqw: override fixed px with inline style */
@@ -1646,7 +1755,7 @@ function playerRowHtml(player, rank, mode){
   return '<article class="player-row"><div class="player-top">' +
     heroImgHtml(player.heroId, "thumb-row") +
     '<div class="row-main"><p class="player-name-line"><span class="player-name">' + esc(player.name) + '</span>' +
-    (player.isUser ? '<span class="tag-you">你</span>' : "") +
+    (player.isUser ? '<span class="tag-you">你</span>' : (player.isSenge ? '<span class="tag-you">森神</span>' : "")) +
     (isTop ? '<span class="tag-top ' + (celebration ? "celebration" : "blame") + '">' + (celebration ? "头号功臣" : "头号黑锅") + '</span>' : "") +
     '</p><p class="player-sub">' + esc(player.heroCn) + ' · ' + player.position + '号位（推定）' +
     (player.laneLabel ? ' · 出门' + esc(player.laneLabel) : "") +
@@ -1700,7 +1809,8 @@ function verdictHtml(v){
   var celebration = v.mode === "celebration";
   var meta = fmtDate(v.startTime) + ' ' + fmtTime(v.startTime) + ' · ' +
     (celebration ? v.focusSide + '获胜 · 庆功宴' : v.focusSide + '败方分锅') +
-    (v.userInMatch ? (v.userWon ? ' · 你就在胜方之中' : ' · 你就在败方之中') : '');
+    (v.userInMatch ? (v.userWon ? ' · 你就在胜方之中' : ' · 你就在败方之中')
+      : (v.focusAccountId === SENGE_ACCOUNT_ID ? (v.focusWon ? ' · 森神就在胜方之中' : ' · 森神就在败方之中') : ''));
   return '<p class="verdict-meta">' + esc(meta) + '</p>' +
     exportZoneHtml("") +
     '<div id="capture-root">' +
@@ -1719,11 +1829,12 @@ function verdictHtml(v){
     exportZoneHtml("bottom");
 }
 
-async function openMatch(matchId){
+async function openMatch(matchId, focusAccountId){
   showVerdictView();
   var body = $("verdict-body");
-  if (verdictCache.has(matchId)) {
-    currentVerdict = verdictCache.get(matchId);
+  var cacheKey = matchId + "|" + (focusAccountId != null ? focusAccountId : "");
+  if (verdictCache.has(cacheKey)) {
+    currentVerdict = verdictCache.get(cacheKey);
     body.innerHTML = verdictHtml(currentVerdict);
     wireVerdict();
     return;
@@ -1735,7 +1846,7 @@ async function openMatch(matchId){
     body.innerHTML = '<div class="state-msg"><span style="color:var(--lose-fg)">OpenDota 上没查到这场比赛。确认一下比赛 ID，或者这场太新、还没被收录。</span>' +
       '<span class="sub">比赛 ' + matchId + ' · 核对一下 ID 再试。</span><br>' +
       '<button type="button" class="btn-outline" id="verdict-retry-btn">重新升堂</button></div>';
-    $("verdict-retry-btn").addEventListener("click", function(){ openMatch(matchId); });
+    $("verdict-retry-btn").addEventListener("click", function(){ openMatch(matchId, focusAccountId); });
     return;
   }
   if (!isParsedMatch(match)) {
@@ -1746,8 +1857,8 @@ async function openMatch(matchId){
       if (el) el.textContent = "解析中 · 第 " + (n + 1) + " 次查看（最多约 80 秒）";
     });
   }
-  var verdict = analyzeMatch(match);
-  verdictCache.set(matchId, verdict);
+  var verdict = analyzeMatch(match, focusAccountId);
+  verdictCache.set(cacheKey, verdict);
   currentVerdict = verdict;
   body.innerHTML = verdictHtml(verdict);
   wireVerdict();
@@ -1845,7 +1956,23 @@ function showExportModal(blob, verdict){
 /* ================= wiring ================= */
 document.addEventListener("click", function(e){
   var btn = e.target.closest("[data-open-match]");
-  if (btn) openMatch(Number(btn.getAttribute("data-open-match")));
+  if (btn) {
+    var fa = btn.getAttribute("data-focus-account");
+    openMatch(Number(btn.getAttribute("data-open-match")), fa ? Number(fa) : undefined);
+  }
+});
+
+/* ---------- 区域 tab 切换 ---------- */
+function switchTab(name){
+  ["squad", "mine", "senge"].forEach(function(k){
+    var panel = $("panel-" + k);
+    if (panel) panel.hidden = k !== name;
+    var tab = document.querySelector('[data-tab="' + k + '"]');
+    if (tab) tab.setAttribute("aria-selected", k === name ? "true" : "false");
+  });
+}
+document.querySelectorAll("[data-tab]").forEach(function(tab){
+  tab.addEventListener("click", function(){ switchTab(tab.getAttribute("data-tab")); });
 });
 $("back-btn").addEventListener("click", showHome);
 $("search-form").addEventListener("submit", function(e){
@@ -1864,6 +1991,7 @@ $("search-form").addEventListener("submit", function(e){
 
 loadSquad();
 loadMyPage(0);
+loadSengePage(0);
 </script>
 
   </body>

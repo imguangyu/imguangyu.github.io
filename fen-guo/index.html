@@ -1,0 +1,1870 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <meta name="description" content="好好分锅静态版：DOTA 2 赛后趣味分锅 / 庆功宴。浏览器直连 OpenDota 公开 API，无后端，可直接部署到 guangyusun.com。" />
+    <title>好好分锅 · 静态版</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root{
+        color-scheme: dark;
+        --bg:#0d0b09; --surface:#171310; --surface2:#1f1913;
+        --text:#ece1cb; --dim:#a4937a; --border:#2e261b;
+        --accent:#d8b36a; --accent-ink:#b3352b; --ember:#e07840;
+        --win-bg:#3d5a2a; --win-fg:#cfe6ae; --lose-bg:#5a2320; --lose-fg:#f0b3a7;
+        --radius:12px;
+        --font-display:"STKaiti","KaiTi","Kaiti SC","Noto Serif SC","Songti SC",serif;
+      }
+      html{ -webkit-text-size-adjust:100%; }
+      body{ margin:0; background:var(--bg); color:var(--text);
+        font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+        font-size:16px; line-height:1.5; }
+      .font-display{ font-family:var(--font-display); }
+      main{ max-width:28rem; margin:0 auto; padding:0 1rem 2.5rem; }
+      button{ font:inherit; cursor:pointer; background:none; border:none; color:inherit; }
+      button:disabled{ opacity:.5; cursor:default; }
+      img{ max-width:100%; }
+
+      /* ---------- brand ---------- */
+      .brand{ padding:1.25rem 0 .25rem; text-align:center; }
+      .brand-row{ display:flex; align-items:center; justify-content:center; gap:.75rem; }
+      .brand-mark{ display:inline-block; width:3rem; height:2rem; border-radius:50%;
+        border:2px solid var(--accent);
+        box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 5px rgba(216,179,106,.5); }
+      .brand h1{ margin:0; font-family:var(--font-display); font-size:2.25rem; font-weight:700;
+        letter-spacing:.05em; color:var(--accent); }
+      .brand-sub{ margin:.5rem 0 0; display:flex; align-items:center; justify-content:center; gap:.75rem;
+        font-size:.75rem; letter-spacing:.35em; color:var(--dim); }
+      .brand-sub::before,.brand-sub::after{ content:""; height:1px; width:2.5rem; background:var(--border); }
+      .brand-tag{ margin:.5rem 0 0; font-family:var(--font-display); font-size:1.125rem; }
+      .brand-tag2{ margin:.25rem 0 0; font-size:11px; letter-spacing:.2em; color:var(--dim); }
+      .static-badge{ display:inline-block; margin-top:.6rem; padding:.15rem .6rem; border:1px solid var(--border);
+        border-radius:999px; font-size:11px; color:var(--dim); letter-spacing:.08em; }
+      .static-badge b{ color:var(--accent); font-weight:600; }
+
+      /* ---------- search ---------- */
+      .search-card{ margin-top:1.25rem; border:1px solid var(--border); border-radius:var(--radius);
+        background:var(--surface); padding:.75rem; }
+      .search-card label{ font-family:var(--font-display); font-size:1rem; }
+      .search-row{ margin-top:.5rem; display:flex; gap:.5rem; }
+      .search-row input{ flex:1; min-width:0; border-radius:.5rem; border:1px solid var(--border);
+        background:var(--bg); padding:.625rem .75rem; font-size:1rem; color:var(--text); }
+      .search-row input::placeholder{ color:var(--dim); }
+      .btn-primary{ font-family:var(--font-display); flex-shrink:0; border-radius:.5rem;
+        background:var(--accent-ink); padding:.625rem 1.25rem; font-size:1rem; color:#f6e7d8; min-height:2.75rem; }
+      .hint{ margin:.5rem 0 0; font-size:.75rem; color:var(--dim); }
+      .hint.err{ color:var(--lose-fg); }
+
+      /* ---------- lists ---------- */
+      section.list-sec{ margin-top:1.5rem; }
+      .sec-head{ display:flex; align-items:baseline; justify-content:space-between; padding:0 .25rem; }
+      .sec-head h2{ margin:0; font-family:var(--font-display); font-size:1.25rem; font-weight:600; }
+      .sec-head .side{ font-size:.75rem; color:var(--dim); }
+      .sec-note{ margin:0; padding:.25rem .25rem 0; font-size:.75rem; color:var(--dim); }
+      .row-btn{ display:flex; width:100%; align-items:center; gap:.75rem; text-align:left;
+        border-bottom:1px solid var(--border); padding:.75rem .25rem; min-height:4.25rem; }
+      .row-btn:active{ background:var(--surface2); }
+      .hero-thumb{ position:relative; flex-shrink:0; overflow:hidden; border-radius:.375rem; background:var(--surface2); }
+      .hero-thumb img{ display:block; width:100%; height:100%; object-fit:cover; }
+      .hero-thumb .initial{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+        font-family:var(--font-display); font-size:1.125rem; color:var(--dim); }
+      .thumb-list{ width:74px; height:44px; }
+      .thumb-squad{ width:62px; height:40px; }
+      .thumb-top{ border-radius:.25rem; }
+      .thumb-row{ width:84px; height:48px; }
+      .row-main{ flex:1; min-width:0; }
+      .row-line1{ display:flex; align-items:center; gap:.5rem; }
+      .row-title{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem; font-weight:500; }
+      .pill{ flex-shrink:0; border-radius:.25rem; padding:.125rem .375rem; font-size:11px; font-weight:600; }
+      .pill.win{ background:var(--win-bg); color:var(--win-fg); }
+      .pill.lose{ background:var(--lose-bg); color:var(--lose-fg); }
+      .pill.neutral{ background:var(--surface2); color:var(--dim); font-weight:400; }
+      .row-meta{ font-size:11px; color:var(--dim); flex-shrink:0; }
+      .row-line2{ display:block; margin-top:.25rem; font-size:.75rem; color:var(--dim);
+        overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .row-line3{ display:block; margin-top:.125rem; font-size:11px; color:var(--dim); }
+      .row-cta{ flex-shrink:0; font-family:var(--font-display); font-size:1rem; color:var(--accent); }
+      .squad-stack{ display:flex; flex-shrink:0; }
+      .squad-stack .hero-thumb{ margin-left:-.75rem; box-shadow:0 0 0 2px var(--bg); }
+      .squad-stack .hero-thumb:first-child{ margin-left:0; }
+      .state-msg{ padding:2.5rem .25rem; text-align:center; font-size:.875rem; color:var(--dim); }
+      .state-msg .sub{ display:block; margin-top:.5rem; font-size:.75rem; }
+      .btn-outline{ margin-top:.75rem; border:1px solid var(--accent); border-radius:999px;
+        padding:.5rem 1.25rem; font-size:.875rem; color:var(--accent); min-height:2.5rem; }
+      .btn-more{ margin-top:1rem; width:100%; border:1px solid var(--border); border-radius:999px;
+        padding:.75rem; font-size:.875rem; color:var(--accent); min-height:3rem; }
+      .list-end{ padding:1.5rem 0; text-align:center; font-size:.75rem; color:var(--dim); margin:0; }
+
+      /* ---------- verdict scroll ---------- */
+      .back-btn{ margin-top:.75rem; font-size:.875rem; color:var(--accent); padding:.5rem 0; min-height:2.25rem; }
+      .verdict-meta{ margin:.5rem 0 0; text-align:center; font-size:.75rem; color:var(--dim); }
+      .scroll-wrap{ position:relative; container-type:inline-size; margin-top:1rem; }
+      .scroll-wrap > img{ display:block; width:100%; }
+      .scroll-fade{ pointer-events:none; position:absolute; left:0; right:0; bottom:0; height:2.5rem;
+        background:linear-gradient(to top, var(--bg), transparent); }
+      .scroll-overlay{ position:absolute; display:flex; flex-direction:column; color:#33270f;
+        text-shadow:0 0 6px rgba(230,208,164,.45); }
+      .scroll-overlay.blame{ left:10.5%; right:10.5%; top:44%; bottom:11%; }
+      .scroll-overlay.celebration{ left:9%; right:9%; top:46.5%; bottom:4.5%; }
+      .seal{ position:absolute; top:0; right:0; width:15cqw; height:15cqw; transform:rotate(-7deg);
+        display:grid; grid-template-columns:1fr 1fr; place-items:center; padding:1cqw;
+        border-radius:4px; font-family:var(--font-display); font-size:4.2cqw; line-height:1; font-weight:700;
+        color:#a52a20; border:3px solid rgba(165,42,32,.85);
+        box-shadow: inset 0 0 0 1.5px rgba(165,42,32,.55);
+        text-shadow:0 0 1px rgba(165,42,32,.6); mix-blend-mode:multiply; }
+      .scroll-matchline{ margin:0; font-size:2.8cqw; letter-spacing:.15em; color:#6d5326; }
+      .scroll-title{ margin:1cqw 0 0; font-family:var(--font-display); text-align:center;
+        font-size:13cqw; line-height:1; font-weight:700; letter-spacing:.2em; color:#241806; }
+      .scroll-score{ margin-top:3cqw; display:flex; align-items:center; justify-content:space-between;
+        border-top:1px solid rgba(138,109,63,.5); border-bottom:1px solid rgba(138,109,63,.5);
+        padding:1.8cqw 0; font-size:3.8cqw; }
+      .scroll-score .score{ font-size:6cqw; font-weight:600; letter-spacing:.15em; }
+      .scroll-score .won-word{ color:#8a2f23; }
+      .scroll-verdict-text{ margin:3cqw 0 0; font-size:4.1cqw; line-height:1.65; }
+      .scroll-verdict-text .who{ font-weight:600; color:#8a2f23; }
+      .scroll-verdict-text .judgement{ font-weight:600; }
+      .scroll-bigline{ margin:3cqw 0 0; font-family:var(--font-display); text-align:center;
+        font-size:7cqw; line-height:1.4; font-weight:700; color:#7c241a; }
+      .scroll-top-strip{ margin-top:auto; display:flex; align-items:center; gap:.75rem;
+        border-radius:.375rem; background:#241a10; padding:.625rem .75rem; text-shadow:none; }
+      .scroll-top-strip .tname{ margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+        font-size:3.8cqw; font-weight:600; color:#f0dfba; }
+      .scroll-top-strip .tsub{ margin:0; font-size:3.2cqw; color:#bfa87e; }
+
+      /* ---------- players ---------- */
+      .players-sec{ margin-top:2rem; }
+      .players-head{ display:flex; align-items:baseline; justify-content:space-between; }
+      .players-head h2{ margin:0; font-family:var(--font-display); font-size:1.5rem; color:var(--accent); font-weight:600; }
+      .players-head span{ font-size:.75rem; color:var(--dim); }
+      .player-row{ border-bottom:1px solid var(--border); padding:1rem 0; }
+      .player-top{ display:flex; align-items:flex-start; gap:.75rem; }
+      .player-name-line{ display:flex; align-items:center; gap:.5rem; margin:0; }
+      .player-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem; font-weight:600; }
+      .tag-you{ flex-shrink:0; border-radius:.25rem; background:var(--accent); padding:.125rem .375rem;
+        font-size:10px; font-weight:700; color:#241806; }
+      .tag-top{ flex-shrink:0; border-radius:.25rem; padding:.125rem .375rem; font-size:10px; font-weight:700; }
+      .tag-top.blame{ background:var(--accent-ink); color:#f6e7d8; }
+      .tag-top.celebration{ background:var(--accent); color:#241806; }
+      .player-sub{ margin:.125rem 0 0; font-size:.75rem; color:var(--dim); }
+      .share-box{ flex-shrink:0; text-align:right; }
+      .share-num{ margin:0; font-size:1.875rem; line-height:1; font-weight:300; color:var(--accent); }
+      .share-num.top-blame{ color:var(--ember); }
+      .share-num.top-celebration{ color:#b7d977; }
+      .share-num .pct{ font-size:1rem; }
+      .share-label{ margin:.25rem 0 0; font-size:10px; letter-spacing:.2em; color:var(--dim); }
+      .share-bar{ margin-top:.75rem; height:3px; width:100%; border-radius:999px; background:var(--surface2); }
+      .share-bar > div{ height:100%; border-radius:999px; background:var(--accent); }
+      .share-bar > div.top-blame{ background:var(--accent-ink); }
+      .share-bar > div.top-celebration{ background:#8aa653; }
+      .review{ margin:.75rem 0 0; font-size:15px; line-height:1.75; }
+      .player-stats{ margin:.5rem 0 0; font-size:.75rem; color:var(--dim); }
+
+      /* ---------- story / closing ---------- */
+      .story-sec{ margin-top:2rem; }
+      .story-sec h2{ margin:0; font-family:var(--font-display); font-size:1.5rem; color:var(--accent); font-weight:600; }
+      .story-headline{ margin:.75rem 0 0; font-size:15px; line-height:1.75; }
+      .story-list{ margin:1rem 0 0; padding:0; list-style:none; }
+      .story-list li{ margin-top:1rem; font-size:15px; line-height:1.75; }
+      .story-list li:first-child{ margin-top:0; }
+      .story-list .seg-title{ font-weight:500; }
+      .story-list .seg-body{ color:#d9cdb4; }
+      .closing-sec{ margin-top:2.5rem; }
+      .closing-wrap{ position:relative; overflow:hidden; border-radius:var(--radius); }
+      .closing-wrap img{ display:block; width:100%; object-fit:cover; }
+      .closing-shade{ position:absolute; inset:0; background:linear-gradient(to left, rgba(0,0,0,.72), rgba(0,0,0,.28) 55%, transparent); }
+      .closing-shade.celebration{ background:linear-gradient(to left, rgba(0,0,0,.78), rgba(0,0,0,.42) 55%, transparent); }
+      .closing-text{ position:absolute; top:0; right:0; bottom:0; width:62%;
+        display:flex; flex-direction:column; align-items:flex-end; justify-content:center;
+        padding-right:1.25rem; text-align:right; }
+      .closing-text p{ margin:0; font-family:var(--font-display); font-size:1.5rem; line-height:1.7; color:#f0dfba; }
+      .algo-btn{ margin-top:1.5rem; width:100%; border:1px solid var(--border); border-radius:999px;
+        padding:.625rem; font-size:.875rem; color:var(--accent); min-height:2.75rem; }
+      .algo-box{ margin-top:.75rem; border:1px solid var(--border); border-radius:var(--radius);
+        background:var(--surface); padding:1rem; font-size:.875rem; line-height:1.75; color:#d9cdb4; }
+      .algo-box p{ margin:0; }
+      .algo-box p + p{ margin-top:.75rem; }
+      .algo-box ul{ margin:.75rem 0 0; padding:0; list-style:none; }
+      .algo-box li{ margin-top:.5rem; font-size:.75rem; color:var(--dim); }
+      .algo-box li b{ color:var(--text); font-weight:500; }
+      .disclaimer{ margin:1.5rem 0 0; padding-bottom:.5rem; text-align:center; font-size:.75rem; line-height:1.8; color:var(--dim); }
+      .export-btn{ font-family:var(--font-display); width:100%; border:1px solid var(--accent); border-radius:999px;
+        padding:.75rem; font-size:1rem; color:var(--accent); min-height:3rem; }
+      .export-err{ margin:.5rem 0 0; text-align:center; font-size:.75rem; color:var(--lose-fg); }
+      .export-zone{ margin-top:1rem; }
+      .export-zone.bottom{ margin-top:1.5rem; }
+
+      /* ---------- deploy note ---------- */
+      details.deploy{ margin-top:2.5rem; border:1px solid var(--border); border-radius:var(--radius);
+        background:var(--surface); padding:0 1rem; }
+      details.deploy summary{ padding:.8rem 0; font-family:var(--font-display); font-size:1rem; color:var(--accent);
+        cursor:pointer; min-height:2.75rem; }
+      details.deploy .deploy-body{ padding:0 0 1rem; font-size:.8125rem; line-height:1.8; color:#d9cdb4; }
+      details.deploy code{ background:var(--surface2); border-radius:.25rem; padding:.05rem .35rem; font-size:.78rem; color:var(--accent); }
+      details.deploy ol{ margin:.25rem 0 0; padding-left:1.2rem; }
+      details.deploy p{ margin:.5rem 0 0; }
+
+      /* ---------- modal ---------- */
+      .modal{ position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; background:rgba(0,0,0,.85); }
+      .modal-head{ display:flex; align-items:center; justify-content:space-between; padding:1rem 1rem .5rem; }
+      .modal-head p{ margin:0; font-family:var(--font-display); font-size:1.125rem; color:#f0dfba; }
+      .modal-close{ border:1px solid var(--border); border-radius:999px; padding:.4rem 1rem; font-size:.875rem; color:var(--accent); }
+      .modal-scroll{ flex:1; min-height:0; overflow-y:auto; padding:0 1rem; }
+      .modal-scroll img{ display:block; margin:0 auto; width:100%; max-width:28rem; border:1px solid var(--border); border-radius:.375rem; }
+      .modal-tip{ padding:.75rem 0; text-align:center; font-size:.75rem; color:var(--dim); margin:0; }
+      .modal-foot{ padding:.5rem 1rem 1.5rem; }
+      .modal-save{ font-family:var(--font-display); width:100%; border-radius:999px; background:var(--accent-ink);
+        padding:.75rem; text-align:center; font-size:1rem; color:#f6e7d8; min-height:3rem; }
+      [hidden]{ display:none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="brand">
+        <div class="brand-row">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <h1>好好分锅</h1>
+        </div>
+        <p class="brand-sub">DOTA 2</p>
+        <p class="brand-tag">趣味分锅</p>
+        <p class="brand-tag2">全英雄征召 · 趣味分锅</p>
+        <span class="static-badge">静态版 · 浏览器直连 OpenDota · <b>可部署到 guangyusun.com</b></span>
+      </header>
+
+      <!-- ======================= HOME ======================= -->
+      <div id="view-home">
+        <form class="search-card" id="search-form">
+          <label for="match-id-input">按比赛 ID 查任意一场</label>
+          <div class="search-row">
+            <input id="match-id-input" inputmode="numeric" autocomplete="off" placeholder="输入 match_id" />
+            <button type="submit" class="btn-primary">开庭分锅</button>
+          </div>
+          <p class="hint" id="search-hint">队友的、对手的、职业比赛的——有 ID 就能分。</p>
+        </form>
+
+        <section class="list-sec" aria-label="开黑车队开黑局">
+          <div class="sec-head">
+            <h2>开黑车队 · 开黑局</h2>
+            <span class="side">全队都算</span>
+          </div>
+          <p class="sec-note">车队成员两人以上同队的局都在这儿——你不在的那几场也算。赢了庆功，输了分锅。</p>
+          <div id="squad-body"><p class="state-msg">正在挨个问车队成员的战绩…</p></div>
+        </section>
+
+        <section class="list-sec" aria-label="我的比赛">
+          <div class="sec-head">
+            <h2 id="my-title">揍敌客 的卷宗</h2>
+            <span class="side" id="my-rank"></span>
+          </div>
+          <p class="sec-note">点开任意一场：输了开庭分锅，赢了摆庆功宴。</p>
+          <div id="my-body"><p class="state-msg">正在调取卷宗…</p></div>
+          <div id="my-more"></div>
+        </section>
+
+        <details class="deploy">
+          <summary>部署到 guangyusun.com 的方法</summary>
+          <div class="deploy-body">
+            <p>这一版没有任何后端：页面打开后，浏览器直接向 OpenDota 公开 API 拉数据，分锅 / 分功算法全部在本机算。部署只需要静态文件：</p>
+            <ol>
+              <li>把本页的 <code>index.html</code> 和同目录的 <code>assets/</code> 文件夹（4 张卷轴 / 宴席图 + 127 张英雄头像）一起放进 GitHub 仓库 <code>imguangyu/imguangyu.github.io</code> 的一个子目录，例如 <code>fen-guo/</code>；</li>
+              <li>推送到 <code>main</code> 分支后，GitHub Pages 自动发布，访问 <code>guangyusun.com/fen-guo/</code> 即可；</li>
+              <li>所有图片引用都是相对路径，放在根目录或任意子目录都能跑，不用改代码。</li>
+            </ol>
+            <p>数据每次打开页面时实时从 OpenDota 拉取（账号 109750979「揍敌客」与开黑车队名单写在页面脚本里）；OpenDota 接口有速率限制，短时间狂刷可能被限流，稍等再试即可。</p>
+          </div>
+        </details>
+      </div>
+
+      <!-- ======================= VERDICT ======================= -->
+      <div id="view-verdict" hidden>
+        <button type="button" class="back-btn" id="back-btn" aria-label="返回比赛列表">‹ 返回卷宗列表</button>
+        <div id="verdict-body"></div>
+      </div>
+    </main>
+
+    <div id="export-modal-root"></div>
+
+    <script>
+"use strict";
+/* =====================================================================
+   好好分锅 · 静态版
+   原 Muse 版的分锅引擎（server/src/analysis.ts）完整移植到浏览器：
+   位置推定（先看出门分路）、按位置职责 × 英雄特性的分锅 / 分功、
+   这局怎么输的 / 怎么赢的，全部由本场 OpenDota 公开数据确定性计算。
+   ===================================================================== */
+
+/* ---------------- heroes (id, internal, en, cn, roles) ---------------- */
+var HEROES_RAW = [[1,"antimage","Anti-Mage","敌法师",["Carry","Escape","Nuker"]],[2,"axe","Axe","斧王",["Initiator","Durable","Disabler","Carry"]],[3,"bane","Bane","祸乱之源",["Support","Disabler","Nuker","Durable"]],[4,"bloodseeker","Bloodseeker","血魔",["Carry","Disabler","Nuker","Initiator"]],[5,"crystal_maiden","Crystal Maiden","水晶室女",["Support","Disabler","Nuker"]],[6,"drow_ranger","Drow Ranger","卓尔游侠",["Carry","Disabler","Pusher"]],[7,"earthshaker","Earthshaker","撼地者",["Support","Initiator","Disabler","Nuker"]],[8,"juggernaut","Juggernaut","主宰",["Carry","Pusher","Escape"]],[9,"mirana","Mirana","米拉娜",["Carry","Support","Escape","Nuker","Disabler"]],[10,"morphling","Morphling","变体精灵",["Carry","Escape","Durable","Nuker","Disabler"]],[11,"nevermore","Shadow Fiend","影魔",["Carry","Nuker"]],[12,"phantom_lancer","Phantom Lancer","幻影长矛手",["Carry","Escape","Pusher","Nuker"]],[13,"puck","Puck","帕克",["Initiator","Disabler","Escape","Nuker"]],[14,"pudge","Pudge","帕吉",["Disabler","Initiator","Durable","Nuker"]],[15,"razor","Razor","雷泽",["Carry","Durable","Nuker","Pusher"]],[16,"sand_king","Sand King","沙王",["Initiator","Disabler","Support","Nuker","Escape"]],[17,"storm_spirit","Storm Spirit","风暴之灵",["Carry","Escape","Nuker","Initiator","Disabler"]],[18,"sven","Sven","斯温",["Carry","Disabler","Initiator","Durable","Nuker"]],[19,"tiny","Tiny","小小",["Carry","Nuker","Pusher","Initiator","Durable","Disabler"]],[20,"vengefulspirit","Vengeful Spirit","复仇之魂",["Support","Initiator","Disabler","Nuker","Escape"]],[21,"windrunner","Windranger","风行者",["Carry","Support","Disabler","Escape","Nuker"]],[22,"zuus","Zeus","宙斯",["Nuker","Carry"]],[23,"kunkka","Kunkka","昆卡",["Carry","Support","Disabler","Initiator","Durable","Nuker"]],[25,"lina","Lina","莉娜",["Support","Carry","Nuker","Disabler"]],[26,"lion","Lion","莱恩",["Support","Disabler","Nuker","Initiator"]],[27,"shadow_shaman","Shadow Shaman","暗影萨满",["Support","Pusher","Disabler","Nuker","Initiator"]],[28,"slardar","Slardar","斯拉达",["Carry","Durable","Initiator","Disabler","Escape"]],[29,"tidehunter","Tidehunter","潮汐猎人",["Initiator","Durable","Disabler","Nuker","Carry"]],[30,"witch_doctor","Witch Doctor","巫医",["Support","Nuker","Disabler"]],[31,"lich","Lich","巫妖",["Support","Nuker"]],[32,"riki","Riki","力丸",["Carry","Escape","Disabler"]],[33,"enigma","Enigma","谜团",["Disabler","Initiator","Pusher"]],[34,"tinker","Tinker","修补匠",["Carry","Nuker","Pusher"]],[35,"sniper","Sniper","狙击手",["Carry","Nuker"]],[36,"necrolyte","Necrophos","瘟疫法师",["Carry","Nuker","Durable","Disabler"]],[37,"warlock","Warlock","术士",["Support","Initiator","Disabler"]],[38,"beastmaster","Beastmaster","兽王",["Initiator","Disabler","Durable","Nuker"]],[39,"queenofpain","Queen of Pain","痛苦女王",["Carry","Nuker","Escape"]],[40,"venomancer","Venomancer","剧毒术士",["Support","Nuker","Initiator","Pusher","Disabler"]],[41,"faceless_void","Faceless Void","虚空假面",["Carry","Initiator","Disabler","Escape","Durable"]],[42,"skeleton_king","Wraith King","冥魂大帝",["Carry","Support","Durable","Disabler","Initiator"]],[43,"death_prophet","Death Prophet","死亡先知",["Carry","Pusher","Nuker","Disabler"]],[44,"phantom_assassin","Phantom Assassin","幻影刺客",["Carry","Escape"]],[45,"pugna","Pugna","帕格纳",["Nuker","Pusher"]],[46,"templar_assassin","Templar Assassin","圣堂刺客",["Carry","Escape"]],[47,"viper","Viper","冥界亚龙",["Carry","Durable","Initiator","Disabler"]],[48,"luna","Luna","露娜",["Carry","Nuker","Pusher"]],[49,"dragon_knight","Dragon Knight","龙骑士",["Carry","Pusher","Durable","Disabler","Initiator","Nuker"]],[50,"dazzle","Dazzle","戴泽",["Support","Nuker","Disabler"]],[51,"rattletrap","Clockwerk","发条技师",["Initiator","Disabler","Durable","Nuker"]],[52,"leshrac","Leshrac","拉席克",["Carry","Support","Nuker","Pusher","Disabler"]],[53,"furion","Nature's Prophet","自然先知",["Carry","Pusher","Escape","Nuker"]],[54,"life_stealer","Lifestealer","噬魂鬼",["Carry","Durable","Escape","Disabler"]],[55,"dark_seer","Dark Seer","黑暗贤者",["Initiator","Escape","Disabler"]],[56,"clinkz","Clinkz","克林克兹",["Carry","Escape","Pusher"]],[57,"omniknight","Omniknight","全能骑士",["Support","Durable","Nuker"]],[58,"enchantress","Enchantress","魅惑魔女",["Support","Pusher","Durable","Disabler"]],[59,"huskar","Huskar","哈斯卡",["Carry","Durable","Initiator"]],[60,"night_stalker","Night Stalker","暗夜魔王",["Carry","Initiator","Durable","Disabler","Nuker"]],[61,"broodmother","Broodmother","育母蜘蛛",["Carry","Pusher","Escape","Nuker"]],[62,"bounty_hunter","Bounty Hunter","赏金猎人",["Escape","Nuker"]],[63,"weaver","Weaver","编织者",["Carry","Escape"]],[64,"jakiro","Jakiro","杰奇洛",["Support","Nuker","Pusher","Disabler"]],[65,"batrider","Batrider","蝙蝠骑士",["Initiator","Disabler","Escape"]],[66,"chen","Chen","陈",["Support","Pusher"]],[67,"spectre","Spectre","幽鬼",["Carry","Durable","Escape"]],[68,"ancient_apparition","Ancient Apparition","远古冰魄",["Support","Disabler","Nuker"]],[69,"doom_bringer","Doom","末日使者",["Carry","Disabler","Initiator","Durable","Nuker"]],[70,"ursa","Ursa","熊战士",["Carry","Durable","Disabler"]],[71,"spirit_breaker","Spirit Breaker","裂魂人",["Carry","Initiator","Disabler","Durable","Escape"]],[72,"gyrocopter","Gyrocopter","矮人直升机",["Carry","Nuker","Disabler"]],[73,"alchemist","Alchemist","炼金术士",["Carry","Support","Durable","Disabler","Initiator","Nuker"]],[74,"invoker","Invoker","祈求者",["Carry","Nuker","Disabler","Escape","Pusher"]],[75,"silencer","Silencer","沉默术士",["Carry","Support","Disabler","Initiator","Nuker"]],[76,"obsidian_destroyer","Outworld Destroyer","殁境神蚀者",["Carry","Nuker","Disabler"]],[77,"lycan","Lycan","狼人",["Carry","Pusher","Durable","Escape"]],[78,"brewmaster","Brewmaster","酒仙",["Carry","Initiator","Durable","Disabler","Nuker"]],[79,"shadow_demon","Shadow Demon","暗影恶魔",["Support","Disabler","Initiator","Nuker"]],[80,"lone_druid","Lone Druid","独行德鲁伊",["Carry","Pusher","Durable"]],[81,"chaos_knight","Chaos Knight","混沌骑士",["Carry","Disabler","Durable","Pusher","Initiator"]],[82,"meepo","Meepo","米波",["Carry","Escape","Nuker","Disabler","Initiator","Pusher"]],[83,"treant","Treant Protector","树精卫士",["Support","Initiator","Durable","Disabler","Escape"]],[84,"ogre_magi","Ogre Magi","食人魔魔法师",["Support","Nuker","Disabler","Durable","Initiator"]],[85,"undying","Undying","不朽尸王",["Support","Durable","Disabler","Nuker"]],[86,"rubick","Rubick","拉比克",["Support","Disabler","Nuker"]],[87,"disruptor","Disruptor","干扰者",["Support","Disabler","Nuker","Initiator"]],[88,"nyx_assassin","Nyx Assassin","司夜刺客",["Disabler","Nuker","Initiator","Escape"]],[89,"naga_siren","Naga Siren","娜迦海妖",["Carry","Support","Pusher","Disabler","Initiator","Escape"]],[90,"keeper_of_the_light","Keeper of the Light","光之守卫",["Support","Nuker","Disabler"]],[91,"wisp","Io","艾欧",["Support","Escape","Nuker"]],[92,"visage","Visage","维萨吉",["Support","Nuker","Durable","Disabler","Pusher"]],[93,"slark","Slark","斯拉克",["Carry","Escape","Disabler","Nuker"]],[94,"medusa","Medusa","美杜莎",["Carry","Disabler","Durable"]],[95,"troll_warlord","Troll Warlord","巨魔战将",["Carry","Pusher","Disabler","Durable"]],[96,"centaur","Centaur Warrunner","半人马战行者",["Durable","Initiator","Disabler","Nuker","Escape"]],[97,"magnataur","Magnus","马格纳斯",["Initiator","Disabler","Nuker","Escape"]],[98,"shredder","Timbersaw","伐木机",["Nuker","Durable","Escape"]],[99,"bristleback","Bristleback","钢背兽",["Carry","Durable","Initiator","Nuker"]],[100,"tusk","Tusk","巨牙海民",["Initiator","Disabler","Nuker"]],[101,"skywrath_mage","Skywrath Mage","天怒法师",["Support","Nuker","Disabler"]],[102,"abaddon","Abaddon","亚巴顿",["Support","Carry","Durable"]],[103,"elder_titan","Elder Titan","上古巨神",["Initiator","Disabler","Nuker","Durable"]],[104,"legion_commander","Legion Commander","军团指挥官",["Carry","Disabler","Initiator","Durable","Nuker"]],[105,"techies","Techies","工程师",["Nuker","Disabler"]],[106,"ember_spirit","Ember Spirit","灰烬之灵",["Carry","Escape","Nuker","Disabler","Initiator"]],[107,"earth_spirit","Earth Spirit","大地之灵",["Nuker","Escape","Disabler","Initiator","Durable"]],[108,"abyssal_underlord","Underlord","孽主",["Support","Nuker","Disabler","Durable","Escape"]],[109,"terrorblade","Terrorblade","恐怖利刃",["Carry","Pusher","Nuker"]],[110,"phoenix","Phoenix","凤凰",["Support","Nuker","Initiator","Escape","Disabler"]],[111,"oracle","Oracle","神谕者",["Support","Nuker","Disabler","Escape"]],[112,"winter_wyvern","Winter Wyvern","寒冬飞龙",["Support","Disabler","Nuker"]],[113,"arc_warden","Arc Warden","天穹守望者",["Carry","Escape","Nuker"]],[114,"monkey_king","Monkey King","齐天大圣",["Carry","Escape","Disabler","Initiator"]],[119,"dark_willow","Dark Willow","邪影芳灵",["Support","Nuker","Disabler","Escape"]],[120,"pangolier","Pangolier","石鳞剑士",["Carry","Nuker","Disabler","Durable","Escape","Initiator"]],[121,"grimstroke","Grimstroke","天涯墨客",["Support","Nuker","Disabler","Escape"]],[123,"hoodwink","Hoodwink","森海飞霞",["Support","Nuker","Escape","Disabler"]],[126,"void_spirit","Void Spirit","虚无之灵",["Carry","Escape","Nuker","Disabler"]],[128,"snapfire","Snapfire","电炎绝手",["Support","Nuker","Disabler","Escape"]],[129,"mars","Mars","玛尔斯",["Carry","Initiator","Disabler","Durable"]],[131,"ringmaster","Ringmaster","百戏大王",["Support","Nuker","Escape","Disabler"]],[135,"dawnbreaker","Dawnbreaker","破晓辰星",["Carry","Durable"]],[136,"marci","Marci","玛西",["Support","Carry","Initiator","Disabler","Escape"]],[137,"primal_beast","Primal Beast","獸",["Initiator","Durable","Disabler"]],[138,"muerta","Muerta","琼英碧灵",["Carry","Nuker","Disabler"]],[145,"kez","Kez","凯",["Carry","Escape","Disabler"]],[155,"largo","Largo","朗戈",["Durable","Disabler","Support"]]];
+var HERO_BY_ID = new Map(HEROES_RAW.map(function(h){ return [h[0], {id:h[0], internal:h[1], en:h[2], cn:h[3], roles:h[4]}]; }));
+
+var USER_ACCOUNT_ID = 109750979;
+var SQUAD = [
+  { accountId: 109750979, person: "user", label: "揍敌客" },
+  { accountId: 307325207, person: "tabun", label: "Tabun" },
+  { accountId: 203709235, person: "midgod", label: "MidGod" },
+  { accountId: 463778089, person: "senge", label: "森哥" },
+  { accountId: 367235429, person: "chippin", label: "Chippin'in" },
+  { accountId: 140689774, person: "dxy", label: "DXY" },
+  { accountId: 298101409, person: "dongge", label: "东哥" },
+  { accountId: 412368893, person: "dongge", label: "东哥" },
+  { accountId: 282900522, person: "shanshenbu", label: "闪身步" },
+  { accountId: 140065626, person: "nanshou", label: "难受" }
+];
+var SQUAD_BY_ACCOUNT = new Map(SQUAD.map(function(m){ return [m.accountId, m]; }));
+
+/* ---------------- small helpers ---------------- */
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function fmtNum(n){ return Math.round(n || 0).toLocaleString("en-US"); }
+function fmtDuration(sec){ var m = Math.floor(sec/60), s = sec%60; return m + ":" + String(s).padStart(2,"0"); }
+function fmtClock(sec){ var m = Math.floor(sec/60), s = Math.floor(sec%60); return m + "分" + String(s).padStart(2,"0") + "秒"; }
+function fmtDate(epochSec){
+  return new Date(epochSec*1000).toLocaleDateString("zh-CN", { month:"long", day:"numeric" });
+}
+function fmtTime(epochSec){
+  return new Date(epochSec*1000).toLocaleTimeString("zh-CN", { hour:"2-digit", minute:"2-digit", hour12:false });
+}
+function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+
+var RANK_TIERS = ["", "先锋", "卫士", "中军", "统帅", "传奇", "万古流芳", "超凡入圣", "冠绝一世"];
+function rankLabel(rankTier){
+  if (!rankTier || rankTier <= 0) return null;
+  var tier = Math.floor(rankTier/10), star = rankTier % 10;
+  var name = RANK_TIERS[tier];
+  if (!name) return null;
+  if (tier >= 8) return name;
+  return star > 0 ? name + star + "星" : name;
+}
+
+function heroImgHtml(heroId, cls){
+  var h = HERO_BY_ID.get(heroId);
+  var cn = h ? h.cn : ("英雄" + heroId);
+  if (!h) {
+    return '<div class="hero-thumb ' + cls + '" aria-label="' + esc(cn) + '"><span class="initial">' + esc(cn.slice(0,1)) + '</span></div>';
+  }
+  return '<div class="hero-thumb ' + cls + '">' +
+    '<span class="initial" aria-hidden="true">' + esc(cn.slice(0,1)) + '</span>' +
+    '<img src="assets/heroes/' + esc(h.internal) + '.webp" alt="' + esc(cn) + '" loading="lazy" onerror="this.remove()">' +
+    '</div>';
+}
+</script>
+<script>
+"use strict";
+/* ================= 分锅 / 分功引擎（移植自原版 analysis.ts） ================= */
+
+function heroOf(id){
+  var h = HERO_BY_ID.get(id);
+  if (h) return { cn: h.cn, en: h.en, roles: h.roles };
+  return { cn: "英雄" + id, en: "Hero " + id, roles: [] };
+}
+function displayName(p){
+  var n = ((p.personaname != null ? p.personaname : p.name) || "").trim();
+  return n.length > 0 ? n : "匿名选手";
+}
+function squadPremadeSide(match){
+  var persons = { radiant: new Set(), dire: new Set() };
+  match.players.forEach(function(p){
+    if (p.account_id == null) return;
+    var member = SQUAD_BY_ACCOUNT.get(p.account_id);
+    if (!member) return;
+    persons[p.isRadiant ? "radiant" : "dire"].add(member.person);
+  });
+  var r = persons.radiant.size, d = persons.dire.size;
+  if (r >= 2 && r > d) return true;
+  if (d >= 2 && d > r) return false;
+  if (r >= 2 && d >= 2) {
+    var user = match.players.find(function(p){ return p.account_id === USER_ACCOUNT_ID; });
+    return user ? user.isRadiant : true;
+  }
+  return null;
+}
+
+/* ---------------- position inference ---------------- */
+function farmScore(p){ return p.gold_per_min * 2 + p.last_hits + (p.net_worth || 0) / 60; }
+function coreScore(p){
+  var roles = heroOf(p.hero_id).roles;
+  var score = farmScore(p);
+  if (roles.indexOf("Carry") >= 0) score += 250;
+  if (roles.indexOf("Support") >= 0 && roles.indexOf("Carry") < 0) score -= 250;
+  return score;
+}
+function laneKeyOf(p){
+  if (p.lane_role === 1 || p.lane_role === 2 || p.lane_role === 3 || p.lane_role === 4) return p.lane_role;
+  if (p.lane === 2) return 2;
+  if (p.lane === 1 || p.lane === 3) {
+    if (p.isRadiant) return p.lane === 1 ? 1 : 3;
+    return p.lane === 3 ? 1 : 3;
+  }
+  if (p.is_roaming) return 4;
+  return null;
+}
+var LANE_LABELS = { 1: "优势路", 2: "中路", 3: "劣势路", 4: "野区游走" };
+function laneLabelOf(p){
+  var key = laneKeyOf(p);
+  return key ? LANE_LABELS[key] : null;
+}
+function inferPositions(team){
+  var pos = new Map();
+  var used = new Set();
+  function free(){ return team.filter(function(p){ return !pos.has(p); }); }
+  function assign(p, position){
+    if (p && !pos.has(p) && !used.has(position)) { pos.set(p, position); used.add(position); }
+  }
+  function byFarmDesc(list){ return list.slice().sort(function(a,b){ return farmScore(b) - farmScore(a); }); }
+  function byCoreDesc(list){ return list.slice().sort(function(a,b){ return coreScore(b) - coreScore(a); }); }
+  var groups = { 1: [], 2: [], 3: [], 4: [] };
+  team.forEach(function(p){ var key = laneKeyOf(p); if (key) groups[key].push(p); });
+  var mid = byCoreDesc(groups[2]);
+  assign(mid[0], 2);
+  var safe = byCoreDesc(groups[1]);
+  assign(safe[0], 1);
+  if (safe.length > 1) {
+    var safeRestByFarm = byFarmDesc(safe.slice(1));
+    assign(safeRestByFarm[safeRestByFarm.length - 1], 5);
+  }
+  var off = byCoreDesc(groups[3]);
+  assign(off[0], 3);
+  [1, 2, 3].forEach(function(position){
+    if (used.has(position)) return;
+    var pool = byFarmDesc(free());
+    var core = pool.find(function(p){
+      var roles = heroOf(p.hero_id).roles;
+      return roles.indexOf("Carry") >= 0 || roles.indexOf("Support") < 0;
+    });
+    assign(core || pool[0], position);
+  });
+  var rest = byFarmDesc(free());
+  assign(rest[0], 4);
+  assign(rest[1], 5);
+  free().forEach(function(p){
+    [5, 4, 3, 2, 1].forEach(function(position){
+      if (!used.has(position)) assign(p, position);
+    });
+  });
+  return pos;
+}
+
+/* ---------------- duty engine tables ---------------- */
+var EXP_DMG_SHARE = { 1: 0.27, 2: 0.26, 3: 0.20, 4: 0.14, 5: 0.13 };
+var EXP_GPM_RATIO = { 1: 1.38, 2: 1.26, 3: 1.02, 4: 0.72, 5: 0.60 };
+var EXP_OBS = { 4: 6, 5: 10 };
+var HERO_DUTY = {
+  1: "刷钱带线牵制、后期切入收割",
+  2: "跳刀吼人先手、顶前排吃伤害开团",
+  5: "保大哥做眼、团战控制和大招打满",
+  7: "沟壑封路、回音击跳大开团",
+  8: "发育推塔、无敌斩收割正面",
+  11: "中路影压压制、团战大招打爆发",
+  12: "分身刷钱带线、后期靠幻象淹人",
+  14: "钩子抓单先手、开雾找机会",
+  17: "滚入切后排、靠节奏带全场",
+  18: "刷钱跳锤先手、开大正面砍核心",
+  20: "移形换位先手开人或换位救人、保大哥做眼",
+  26: "先手控制链点住关键人、死亡一指点杀",
+  27: "蛇棒推塔、枷锁留人、保线做眼",
+  29: "跳大开团、顶前排吃第一波伤害",
+  30: "诅咒接死亡守卫打团、巫毒疗法保人",
+  33: "黑洞定胜负、刷钱推线出关键装",
+  36: "死神镰刀点杀、顶线打持续伤害和回血压制",
+  41: "时间结界罩住关键人、后期正面输出",
+  42: "靠重生顶前排、带队推塔",
+  51: "发射钩爪框人先手、照明弹开视野找人",
+  55: "真空拉人接复制之墙开团、离子外壳推线带节奏",
+  67: "发育成型后鬼影降临全图参团、后期站桩收割",
+  68: "冰霜爆轰克对面回血、全图大招支援",
+  71: "冲刺全图找人先手、幽冥一击点杀",
+  74: "技能连招打控制与爆发、天火磁暴支援全图",
+  75: "全领域静默克技能流、智力光环压蓝",
+  84: "嗜血术喂大哥、点控先手留人",
+  85: "墓碑立住阵地战、顶前排偷力量",
+  89: "分身刷钱带线、海妖之歌先手或救场",
+  91: "羁绊拴住核心保人、降临带人救人或参团",
+  94: "刷钱站桩输出、石化凝视控场保命",
+  97: "两极反转跳大先手、授予力量喂大核发育",
+  102: "无光之盾解控保人、回光返照顶伤害",
+  107: "滚动+巨石先手连控、磁化打团",
+  109: "变身推塔打正面、分身刷钱带线",
+  111: "命运敕令加涤罪之焰救人、气运之末留人"
+};
+var HARD_CARRY_IDS = new Set([1, 12, 41, 44, 48, 54, 63, 67, 72, 80, 81, 89, 93, 94, 109, 113, 114]);
+var HEALER_IDS = new Set([30, 36, 37, 50, 57, 58, 66, 91, 102, 108, 111, 112]);
+var SAVER_IDS = new Set([20, 50, 57, 79, 91, 102, 111, 112]);
+
+function heroTraits(heroId){
+  var roles = heroOf(heroId).roles;
+  function has(r){ return roles.indexOf(r) >= 0; }
+  return {
+    isCarry: has("Carry"),
+    isHardCarry: HARD_CARRY_IDS.has(heroId),
+    isInitiator: has("Initiator"),
+    isNuker: has("Nuker"),
+    isDurable: has("Durable"),
+    isDisabler: has("Disabler"),
+    isPusher: has("Pusher"),
+    isEscape: has("Escape"),
+    isSupportHero: has("Support"),
+    isHealer: HEALER_IDS.has(heroId),
+    isSaver: SAVER_IDS.has(heroId)
+  };
+}
+function dutyText(position, heroId){
+  var specific = HERO_DUTY[heroId];
+  if (specific) return specific;
+  var t = heroTraits(heroId);
+  if (position === 1) return t.isPusher ? "高效发育、成型后带队推塔打正面" : "高效发育、后期站出来打伤害收割";
+  if (position === 2) return t.isInitiator ? "中路对线不崩、游走先手带节奏开团" : "中路对线不崩、游走带节奏打爆发";
+  if (position === 3) return t.isInitiator ? "劣路抗压、跳先手开团、顶前排给核心拉空间"
+    : t.isDurable ? "劣路抗压、顶前排吃伤害、打乱对面阵型" : "劣路抗压、骚扰对面大哥发育、团战先倒也要打出作用";
+  if (position === 4) return (t.isInitiator || t.isDisabler) ? "游走抓人、先手控制留人、做进攻眼" : "游走支援、做进攻眼、团战补伤害补控制";
+  return (t.isSaver || t.isHealer) ? "保大哥发育、插眼排眼、团战第一时间救人抬血" : "保大哥发育、插眼排眼、团战把控制和技能交满";
+}
+function dutyWeights(position, t){
+  var base = {
+    1: { death: 1.3, damage: 1.25, participation: 0.65, gpm: 1.35, tower: 0.9 },
+    2: { death: 1.0, damage: 1.2, participation: 1.15, gpm: 1.1, tower: 0.5 },
+    3: { death: 0.82, damage: 0.85, participation: 1.35, gpm: 0.65, tower: 0.6 },
+    4: { death: 0.9, damage: 0.55, participation: 1.4, gpm: 0.25, tower: 0.3 },
+    5: { death: 0.72, damage: 0.3, participation: 1.1, gpm: 0.08, tower: 0.2 }
+  };
+  var w = Object.assign({}, base[position] || base[5]);
+  if (t.isInitiator) { w.participation *= 1.25; w.death *= 0.92; }
+  if (t.isDisabler && position >= 3) w.participation *= 1.15;
+  if (t.isNuker) w.damage *= (position <= 3 && !t.isCarry) ? 1.25 : position <= 2 ? 1.1 : 1.05;
+  if (t.isEscape) w.death *= 1.18;
+  if (t.isHardCarry) { w.gpm *= 1.2; w.damage *= 1.1; w.participation *= 0.75; }
+  if (t.isPusher) w.tower *= 1.5;
+  if (t.isSaver) w.participation *= 1.1;
+  return w;
+}
+function expectedDamageShare(position, t){
+  var exp = EXP_DMG_SHARE[position] != null ? EXP_DMG_SHARE[position] : 0.2;
+  if (t.isNuker && position <= 3 && !t.isCarry) exp += 0.04;
+  else if (t.isNuker && position >= 4) exp += 0.01;
+  if (t.isInitiator && t.isDurable) exp -= 0.03;
+  if (t.isCarry && position <= 2) exp += 0.02;
+  if (t.isSupportHero && position >= 4) exp -= 0.02;
+  return clamp(exp, 0.06, 0.36);
+}
+function largestRemainder(shares){
+  var floors = shares.map(function(s){ return Math.floor(s); });
+  var rest = 100 - floors.reduce(function(a,b){ return a+b; }, 0);
+  var order = shares.map(function(s,i){ return { i: i, frac: s - Math.floor(s) }; })
+    .sort(function(a,b){ return b.frac - a.frac; });
+  var out = floors.slice();
+  for (var k = 0; k < order.length; k++) {
+    if (rest <= 0) break;
+    out[order[k].i] += 1;
+    rest -= 1;
+  }
+  return out;
+}
+
+/* ---------------- story builders ---------------- */
+function phaseName(startMin){
+  if (startMin < 10) return "对线期";
+  if (startMin < 20) return "前中期";
+  if (startMin < 30) return "中期";
+  if (startMin < 40) return "中后期";
+  return "后期决战";
+}
+function deathsInWindow(p, w){
+  return (p.deaths_log || []).filter(function(d){ return d.time >= w.startMin*60 && d.time < w.endMin*60; }).length;
+}
+function buildStory(match, losers, positions, parsed){
+  var loserIsRadiant = !match.radiant_win;
+  var loserScore = loserIsRadiant ? match.radiant_score : match.dire_score;
+  var winnerScore = loserIsRadiant ? match.dire_score : match.radiant_score;
+  var loserName = loserIsRadiant ? "天辉" : "夜魇";
+  var winnerName = loserIsRadiant ? "夜魇" : "天辉";
+  var durationMin = match.duration / 60;
+  var totalDeaths = losers.reduce(function(a,p){ return a + p.deaths; }, 0);
+  var mostDeaths = losers.slice().sort(function(a,b){ return b.deaths - a.deaths; })[0];
+  var mostDeathsHero = mostDeaths ? heroOf(mostDeaths.hero_id).cn : "";
+
+  if (!parsed) {
+    var loserNW = losers.reduce(function(a,p){ return a + (p.net_worth || 0); }, 0);
+    var winners0 = match.players.filter(function(p){ return p.isRadiant !== loserIsRadiant; });
+    var winnerNW = winners0.reduce(function(a,p){ return a + (p.net_worth || 0); }, 0);
+    var nwDiff = winnerNW - loserNW;
+    var headline0 = loserName + "以 " + loserScore + ":" + winnerScore + " 落败，全队共阵亡 " + totalDeaths + " 次，" +
+      (mostDeaths ? mostDeathsHero + "一人倒了 " + mostDeaths.deaths + " 次；" : "") +
+      "终局团队经济落后约 " + fmtNum(nwDiff) + "。这场 OpenDota 尚未解析，没有逐分钟经济曲线与阵亡日志，只能先按终局数据判个大概——细账等解析出来再翻。";
+    return { headline: headline0, segments: [{
+      title: "未解析 · 简版案情",
+      body: "本局时长 " + fmtClock(match.duration) + "，" + winnerName + " " + winnerScore + " 比 " + loserScore + " 取胜。" +
+        loserName + "五人 K/D/A 与伤害、经济数据如上；没有解析数据时，谁在什么时候崩的、哪波团输掉的，都没有日志可查，本府不凭空编案情。" +
+        "本府已经替你向 OpenDota 请求解析这场比赛，解析完成后重新打开本场，就能看逐分钟转折、按出门分路定的位置和完整判词。"
+    }]};
+  }
+
+  var goldAdv = match.radiant_gold_adv || [];
+  var winnerLead = goldAdv.map(function(g){ return loserIsRadiant ? -g : g; });
+  var xpAdv = match.radiant_xp_adv || [];
+  var winnerXpLead = xpAdv.map(function(x){ return loserIsRadiant ? -x : x; });
+  function leadAt(arr, min){
+    if (arr.length === 0) return 0;
+    var idx = clamp(Math.round(min), 0, arr.length - 1);
+    return arr[idx] || 0;
+  }
+  var swingStart = -1, swingDelta = 0;
+  for (var m = 0; m + 5 < winnerLead.length; m++) {
+    var d = (winnerLead[m+5] || 0) - (winnerLead[m] || 0);
+    if (d > swingDelta) { swingDelta = d; swingStart = m; }
+  }
+  var loserBestLead = -Math.min.apply(null, [0].concat(winnerLead));
+  var finalLead = winnerLead[winnerLead.length - 1] || 0;
+  var objectives = match.objectives || [];
+  var loserTowerKeys = loserIsRadiant ? "goodguys" : "badguys";
+  function isLoserBuilding(o, kind){
+    return o.type === "building_kill" && (o.key || "").indexOf(loserTowerKeys) >= 0 && (o.key || "").indexOf(kind) >= 0;
+  }
+  var towersLost = objectives.filter(function(o){ return isLoserBuilding(o, "tower"); });
+  var barracksLost = objectives.filter(function(o){
+    return o.type === "building_kill" && (o.key || "").indexOf(loserTowerKeys) >= 0 &&
+      ((o.key || "").indexOf("rax") >= 0 || (o.key || "").indexOf("barracks") >= 0);
+  });
+  var winnerTeamNum = loserIsRadiant ? 3 : 2;
+  var roshanByWinner = objectives.filter(function(o){ return o.type === "CHAT_MESSAGE_MINIBOSS_KILL" && o.team === winnerTeamNum; });
+
+  function coreDeathsText(w){
+    var cores = losers
+      .filter(function(p){ return (positions.get(p) || 5) <= 3; })
+      .map(function(p){ return { p: p, n: deathsInWindow(p, w) }; })
+      .filter(function(x){ return x.n >= 2; })
+      .sort(function(a,b){ return b.n - a.n; });
+    if (cores.length === 0) return "";
+    return cores.map(function(x){ return heroOf(x.p.hero_id).cn + "阵亡 " + x.n + " 次"; }).join("、") + "；";
+  }
+  function objectivesText(w){
+    function inWin(arr){ return arr.filter(function(o){ return o.time >= w.startMin*60 && o.time < w.endMin*60; }); }
+    var bits = [];
+    var tw = inWin(towersLost).length; if (tw > 0) bits.push("丢 " + tw + " 座防御塔");
+    var br = inWin(barracksLost).length; if (br > 0) bits.push("丢 " + br + " 处兵营");
+    var rs = inWin(roshanByWinner).length; if (rs > 0) bits.push("肉山被" + winnerName + "收下 " + rs + " 次");
+    return bits.length > 0 ? bits.join("，") + "；" : "";
+  }
+  var b1 = clamp(Math.round(durationMin * 0.35), 8, 18);
+  var b2 = clamp(Math.round(durationMin * 0.7), b1 + 8, Math.max(b1 + 8, Math.ceil(durationMin) - 4));
+  var windows = [
+    { startMin: 0, endMin: b1 },
+    { startMin: b1, endMin: b2 },
+    { startMin: b2, endMin: Math.ceil(durationMin) }
+  ];
+  var segments = windows.map(function(w, i){
+    var g0 = leadAt(winnerLead, w.startMin), g1 = leadAt(winnerLead, w.endMin);
+    var x0 = leadAt(winnerXpLead, w.startMin), x1 = leadAt(winnerXpLead, w.endMin);
+    function leadPhrase(v){
+      return Math.abs(v) < 300 ? "基本五五开" : v > 0 ? winnerName + "领先约 " + fmtNum(v) : loserName + "领先约 " + fmtNum(-v);
+    }
+    var body = "这段" + loserName + "经济从" + leadPhrase(g0) + "变为" + leadPhrase(g1) + "，" +
+      "经验从" + leadPhrase(x0) + "变为" + leadPhrase(x1) + "。";
+    body += coreDeathsText(w);
+    body += objectivesText(w);
+    if (i === windows.length - 1) {
+      var lastTower = towersLost[towersLost.length - 1];
+      var throneNote = "终局" + winnerName + "经济领先约 " + fmtNum(finalLead) + "，" + fmtClock(match.duration) + "遗迹告破";
+      body += lastTower ? "最后一座" + loserName + "防御塔在 " + fmtClock(lastTower.time) + " 倒下；" + throneNote + "。" : throneNote + "。";
+    }
+    body = body.replace(/；$/, "。");
+    return { title: Math.floor(w.startMin) + "分—" + Math.ceil(w.endMin) + "分 · " + phaseName(w.startMin), body: body };
+  });
+  var swingNote = (swingStart >= 0 && swingDelta >= 2500)
+    ? "最狠的一波雪崩在 " + swingStart + " 分钟前后：5 分钟内经济差被拉开约 " + fmtNum(swingDelta) + "。" : "";
+  var earlyLeadNote = loserBestLead >= 1500 ? loserName + "一度领先约 " + fmtNum(loserBestLead) + "，没能把优势变成胜势；" : "";
+  var headline = earlyLeadNote + loserName + "全场阵亡 " + totalDeaths + " 次，" +
+    (mostDeaths ? mostDeathsHero + "一人倒了 " + mostDeaths.deaths + " 次；" : "") +
+    swingNote + winnerName + "控图拆塔，" + fmtClock(match.duration) + "拆掉遗迹。";
+  return { headline: headline, segments: segments };
+}
+
+function buildWinStory(match, winnersTeam, losersTeam, parsed){
+  var winnerIsRadiant = match.radiant_win;
+  var winnerName = winnerIsRadiant ? "天辉" : "夜魇";
+  var loserName = winnerIsRadiant ? "夜魇" : "天辉";
+  var winnerScore = winnerIsRadiant ? match.radiant_score : match.dire_score;
+  var loserScore = winnerIsRadiant ? match.dire_score : match.radiant_score;
+  var durationMin = match.duration / 60;
+  var teamKills = winnersTeam.reduce(function(a,p){ return a + p.kills; }, 0);
+  var topDamageP = winnersTeam.slice().sort(function(a,b){ return b.hero_damage - a.hero_damage; })[0];
+  var fewestDeaths = winnersTeam.slice().sort(function(a,b){ return a.deaths - b.deaths; })[0];
+
+  if (!parsed) {
+    var winnerNW = winnersTeam.reduce(function(a,p){ return a + (p.net_worth || 0); }, 0);
+    var loserNW = losersTeam.reduce(function(a,p){ return a + (p.net_worth || 0); }, 0);
+    var headline0 = winnerName + "以 " + winnerScore + ":" + loserScore + " 取胜，全队打出 " + teamKills + " 个人头，" +
+      (topDamageP ? displayName(topDamageP) + "的" + heroOf(topDamageP.hero_id).cn + "打出全队最高伤害 " + fmtNum(topDamageP.hero_damage) + "；" : "") +
+      "终局团队经济领先约 " + fmtNum(winnerNW - loserNW) + "。这场 OpenDota 尚未解析，没有逐分钟经济曲线，庆功先按终局数据摆——细账等解析出来再补。";
+    return { headline: headline0, segments: [{
+      title: "未解析 · 简版战报",
+      body: "本局时长 " + fmtClock(match.duration) + "，" + winnerName + " " + winnerScore + " 比 " + loserScore + " 获胜。" +
+        "五人的 K/D/A 与伤害、经济数据如上；没有解析数据时，哪波团打赢的、优势是怎么滚起来的，都没有日志可查，本府不凭空编战报。" +
+        "本府已经替你向 OpenDota 请求解析这场比赛，解析完成后重新打开本场，就能看逐分钟转折和完整功劳簿。"
+    }]};
+  }
+
+  var goldAdv = match.radiant_gold_adv || [];
+  var winnerLead = goldAdv.map(function(g){ return winnerIsRadiant ? g : -g; });
+  var xpAdv = match.radiant_xp_adv || [];
+  var winnerXpLead = xpAdv.map(function(x){ return winnerIsRadiant ? x : -x; });
+  function leadAt(arr, min){
+    if (arr.length === 0) return 0;
+    var idx = clamp(Math.round(min), 0, arr.length - 1);
+    return arr[idx] || 0;
+  }
+  var swingStart = -1, swingDelta = 0;
+  for (var m = 0; m + 5 < winnerLead.length; m++) {
+    var d = (winnerLead[m+5] || 0) - (winnerLead[m] || 0);
+    if (d > swingDelta) { swingDelta = d; swingStart = m; }
+  }
+  var deepestHole = Math.min.apply(null, [0].concat(winnerLead));
+  var finalLead = winnerLead[winnerLead.length - 1] || 0;
+  var objectives = match.objectives || [];
+  var loserTowerKeys = winnerIsRadiant ? "badguys" : "goodguys";
+  var towersTaken = objectives.filter(function(o){
+    return o.type === "building_kill" && (o.key || "").indexOf(loserTowerKeys) >= 0 && (o.key || "").indexOf("tower") >= 0;
+  });
+  var barracksTaken = objectives.filter(function(o){
+    return o.type === "building_kill" && (o.key || "").indexOf(loserTowerKeys) >= 0 &&
+      ((o.key || "").indexOf("rax") >= 0 || (o.key || "").indexOf("barracks") >= 0);
+  });
+  var winnerTeamNum = winnerIsRadiant ? 2 : 3;
+  var roshanByWinner = objectives.filter(function(o){ return o.type === "CHAT_MESSAGE_MINIBOSS_KILL" && o.team === winnerTeamNum; });
+  var enemyPositions = inferPositions(losersTeam);
+  function enemyCoreDeathsText(w){
+    var cores = losersTeam
+      .filter(function(p){ return (enemyPositions.get(p) || 5) <= 3; })
+      .map(function(p){ return { p: p, n: deathsInWindow(p, w) }; })
+      .filter(function(x){ return x.n >= 2; })
+      .sort(function(a,b){ return b.n - a.n; });
+    if (cores.length === 0) return "";
+    return "对面" + cores.map(function(x){ return heroOf(x.p.hero_id).cn + "阵亡 " + x.n + " 次"; }).join("、") + "；";
+  }
+  function objectivesText(w){
+    function inWin(arr){ return arr.filter(function(o){ return o.time >= w.startMin*60 && o.time < w.endMin*60; }); }
+    var bits = [];
+    var tw = inWin(towersTaken).length; if (tw > 0) bits.push("推掉 " + tw + " 座防御塔");
+    var br = inWin(barracksTaken).length; if (br > 0) bits.push("破 " + br + " 处兵营");
+    var rs = inWin(roshanByWinner).length; if (rs > 0) bits.push("收下肉山 " + rs + " 次");
+    return bits.length > 0 ? bits.join("，") + "；" : "";
+  }
+  var b1 = clamp(Math.round(durationMin * 0.35), 8, 18);
+  var b2 = clamp(Math.round(durationMin * 0.7), b1 + 8, Math.max(b1 + 8, Math.ceil(durationMin) - 4));
+  var windows = [
+    { startMin: 0, endMin: b1 },
+    { startMin: b1, endMin: b2 },
+    { startMin: b2, endMin: Math.ceil(durationMin) }
+  ];
+  var segments = windows.map(function(w, i){
+    var g0 = leadAt(winnerLead, w.startMin), g1 = leadAt(winnerLead, w.endMin);
+    var x0 = leadAt(winnerXpLead, w.startMin), x1 = leadAt(winnerXpLead, w.endMin);
+    function leadPhrase(v){
+      return Math.abs(v) < 300 ? "基本五五开" : v > 0 ? winnerName + "领先约 " + fmtNum(v) : loserName + "领先约 " + fmtNum(-v);
+    }
+    var body = "这段" + winnerName + "经济从" + leadPhrase(g0) + "变为" + leadPhrase(g1) + "，" +
+      "经验从" + leadPhrase(x0) + "变为" + leadPhrase(x1) + "。";
+    body += enemyCoreDeathsText(w);
+    body += objectivesText(w);
+    if (i === windows.length - 1) {
+      var lastTower = towersTaken[towersTaken.length - 1];
+      var throneNote = "终局" + winnerName + "经济领先约 " + fmtNum(finalLead) + "，" + fmtClock(match.duration) + "推平遗迹";
+      body += lastTower ? "最后一座" + loserName + "防御塔在 " + fmtClock(lastTower.time) + " 倒下；" + throneNote + "。" : throneNote + "。";
+    }
+    body = body.replace(/；$/, "。");
+    return { title: Math.floor(w.startMin) + "分—" + Math.ceil(w.endMin) + "分 · " + phaseName(w.startMin), body: body };
+  });
+  var comebackNote = deepestHole <= -1500 ? winnerName + "一度落后约 " + fmtNum(-deepestHole) + "，硬是打了回来；" : "";
+  var swingNote = (swingStart >= 0 && swingDelta >= 2500)
+    ? "最提气的一波在 " + swingStart + " 分钟前后：5 分钟内把经济差拉开约 " + fmtNum(swingDelta) + "。" : "";
+  var headline = comebackNote + winnerName + "全场打出 " + teamKills + " 个人头，" +
+    (topDamageP ? heroOf(topDamageP.hero_id).cn + "打出全队最高伤害 " + fmtNum(topDamageP.hero_damage) : "") +
+    (fewestDeaths ? (fewestDeaths.deaths === 0
+      ? "，" + heroOf(fewestDeaths.hero_id).cn + "全场一次没倒；"
+      : "，" + heroOf(fewestDeaths.hero_id).cn + "全场只倒了 " + fewestDeaths.deaths + " 次；") : "；") +
+    swingNote + winnerName + "控图拆塔，" + fmtClock(match.duration) + "推平遗迹。";
+  return { headline: headline, segments: segments };
+}
+
+/* ---------------- verdict ---------------- */
+function isParsedMatch(match){
+  return match.version != null &&
+    ((match.radiant_gold_adv || []).length > 0) &&
+    match.players.some(function(p){ return p.deaths_log != null; });
+}
+
+function analyzeMatch(match){
+  var parsed = isParsedMatch(match);
+  var loserIsRadiant = !match.radiant_win;
+  var premadeSide = squadPremadeSide(match);
+  var userSidePlayer = match.players.find(function(p){ return p.account_id === USER_ACCOUNT_ID; });
+  var focusIsRadiant = premadeSide != null ? premadeSide
+    : userSidePlayer ? userSidePlayer.isRadiant : loserIsRadiant;
+  var focusWon = focusIsRadiant === match.radiant_win;
+  var focusTeam = match.players.filter(function(p){ return p.isRadiant === focusIsRadiant; });
+  var opponents = match.players.filter(function(p){ return p.isRadiant !== focusIsRadiant; });
+  var positions = inferPositions(focusTeam);
+
+  var teamKills = Math.max(1, focusTeam.reduce(function(a,p){ return a + p.kills; }, 0));
+  var teamDeaths = Math.max(1, focusTeam.reduce(function(a,p){ return a + p.deaths; }, 0));
+  var teamDamage = Math.max(1, focusTeam.reduce(function(a,p){ return a + p.hero_damage; }, 0));
+  var teamTowerDamage = Math.max(1, focusTeam.reduce(function(a,p){ return a + (p.tower_damage || 0); }, 0));
+  var avgGpm = focusTeam.reduce(function(a,p){ return a + p.gold_per_min; }, 0) / Math.max(1, focusTeam.length);
+  var kdas = focusTeam.map(function(p){ return (p.kills + p.assists) / Math.max(1, p.deaths); })
+    .sort(function(a,b){ return a - b; });
+  var medianKda = kdas[Math.floor(kdas.length / 2)] != null ? kdas[Math.floor(kdas.length / 2)] : 1;
+
+  function laneOpponent(p){
+    var crossed = { 1: 3, 2: 2, 3: 1 };
+    var candidates = opponents.filter(function(w){
+      if (p.lane != null && w.lane != null) return w.lane === p.lane;
+      if (p.lane_role != null && w.lane_role != null) return w.lane_role === crossed[p.lane_role];
+      return false;
+    });
+    if (candidates.length === 0) return undefined;
+    return candidates.slice().sort(function(a,b){ return ((b.lh_t || [])[10] || 0) - ((a.lh_t || [])[10] || 0); })[0];
+  }
+
+  var blamePartsList = focusTeam.map(function(p){
+    var position = positions.get(p) || 5;
+    var traits = heroTraits(p.hero_id);
+    var w = dutyWeights(position, traits);
+    var drivers = [];
+    var durationMin = Math.max(1, match.duration / 60);
+    var participation = (p.kills + p.assists) / teamKills;
+
+    var deathRatio = p.deaths / (teamDeaths / Math.max(1, focusTeam.length));
+    var deathScale = 2.1 * w.death;
+    if ((traits.isInitiator || position >= 4) && participation >= 0.55) deathScale *= 0.8;
+    if (position === 1) deathScale *= 1.1;
+    var deathW = deathScale * Math.max(0, deathRatio - 0.55);
+    if (deathW > 0.25) drivers.push({ key: "deaths", weight: deathW,
+      text: "阵亡 " + p.deaths + " 次（全队共 " + teamDeaths + " 次）" +
+        (traits.isEscape ? "——有位移/逃生还死这么多"
+          : position === 1 ? "——大哥每死一次都断一波发育"
+          : traits.isInitiator ? "——先手位人先倒，团就开不起来" : "") });
+
+    var dmgShare = p.hero_damage / teamDamage;
+    var expDmg = expectedDamageShare(position, traits);
+    var dmgDeficit = clamp((expDmg - dmgShare) / expDmg, 0, 1);
+    var dmgW = 1.7 * w.damage * dmgDeficit;
+    if (dmgW > 0.25) drivers.push({ key: "damage", weight: dmgW,
+      text: "伤害占比仅 " + (dmgShare * 100).toFixed(0) + "%（这个位置+英雄应有约 " + (expDmg * 100).toFixed(0) + "%）" +
+        (traits.isNuker && !traits.isCarry && position <= 3 ? "——靠技能打伤害的英雄没打出伤害"
+          : (traits.isHardCarry || (traits.isCarry && position === 1)) ? "——后期输出位没打出后期输出" : "") });
+
+    var partExpect = traits.isHardCarry ? 0.55 : 0.72;
+    var partW = 1.15 * w.participation * clamp((partExpect - participation) / partExpect, 0, 1);
+    if (partW > 0.25) drivers.push({ key: "participation", weight: partW,
+      text: "参团率只有 " + (participation * 100).toFixed(0) + "%" +
+        (traits.isInitiator ? "——先手位不在场，团根本开不起来"
+          : (traits.isDisabler && position >= 4) ? "——控制位不在场，该留的人留不住"
+          : position === 2 ? "——中单位是节奏点，不参团节奏就断了"
+          : position >= 4 ? "——辅助不在场，正面团战少人交技能" : "") });
+
+    var expGpm = (EXP_GPM_RATIO[position] != null ? EXP_GPM_RATIO[position] : 1) * avgGpm;
+    if (traits.isHardCarry) expGpm *= 1.08;
+    var gpmDeficit = clamp(1 - p.gold_per_min / Math.max(1, expGpm), 0, 1);
+    var gpmW = 1.0 * w.gpm * gpmDeficit;
+    if (gpmW > 0.25) drivers.push({ key: "gpm", weight: gpmW,
+      text: "GPM " + p.gold_per_min + " 低于" + position + "号位应有水准" +
+        (position === 1 ? "——大哥位钱没刷出来，后期就没人能站出来"
+          : traits.isHardCarry ? "——吃发育的英雄没吃到发育" : "") });
+
+    var kda = (p.kills + p.assists) / Math.max(1, p.deaths);
+    var kdaScale = position <= 2 ? 1.0 : position === 3 ? 0.8 : 0.55;
+    var kdaW = 0.8 * kdaScale * clamp(1 - kda / Math.max(0.4, medianKda), 0, 1);
+    if (kdaW > 0.2) drivers.push({ key: "kda", weight: kdaW,
+      text: "KDA " + p.kills + "/" + p.deaths + "/" + p.assists + " 明显低于全队中位" });
+
+    var towerW = 0;
+    if (traits.isPusher || position === 1) {
+      var towerShare = (p.tower_damage || 0) / teamTowerDamage;
+      var expTower = position === 1 ? 0.32 : traits.isPusher ? 0.26 : 0.18;
+      var towerDeficit = clamp((expTower - towerShare) / expTower, 0, 1);
+      towerW = 0.9 * w.tower * towerDeficit;
+      if (towerW > 0.25) drivers.push({ key: "tower", weight: towerW,
+        text: "塔伤只有 " + fmtNum(p.tower_damage || 0) +
+          (traits.isPusher ? "——带推进的英雄没把塔推进去" : "——核心位光刷不推，地图压力给不出去") });
+    }
+
+    var healW = 0, healCredit = 0;
+    var healing = p.hero_healing || 0;
+    if (traits.isHealer) {
+      var expHeal = durationMin * (position >= 4 ? 260 : 170);
+      healW = 0.85 * clamp(1 - healing / Math.max(1, expHeal), 0, 1);
+      if (healW > 0.25) drivers.push({ key: "healing", weight: healW,
+        text: "治疗量只有 " + fmtNum(healing) + "——能抬血的英雄没把队友抬起来" });
+      if (healing >= expHeal) healCredit = 0.45;
+    } else if (position >= 4 && healing > 9000) {
+      healCredit = 0.3;
+    }
+
+    var wardCredit = 0;
+    if (position >= 4 && p.obs_placed != null) {
+      var expObs = EXP_OBS[position] != null ? EXP_OBS[position] : 8;
+      var wardScale = position === 5 ? 1.0 : 0.7;
+      var wardW = 0.7 * wardScale * clamp(1 - p.obs_placed / expObs, 0, 1);
+      if (wardW > 0.2) drivers.push({ key: "wards", weight: wardW,
+        text: position === 5
+          ? "假眼只插了 " + p.obs_placed + " 个——5 号位的本职就是视野"
+          : "假眼只插了 " + p.obs_placed + " 个——4 号位的进攻眼没做出去" });
+      if (p.obs_placed >= expObs) wardCredit = position === 5 ? 0.45 : 0.35;
+    }
+
+    var goldFedW = 0;
+    if (parsed && p.deaths_log) {
+      var goldFed = p.deaths_log.reduce(function(a, dd){ return a + (dd.gold_fed || 0); }, 0);
+      goldFedW = Math.min(1.1, goldFed / 3200);
+      if (goldFedW > 0.25) drivers.push({ key: "goldFed", weight: goldFedW,
+        text: "阵亡共送出约 " + fmtNum(goldFed) + " 经济" });
+    }
+
+    var dmgCredit = dmgShare >= 0.3 ? 0.35 : 0;
+    var towerCredit = ((traits.isPusher || position === 1) &&
+      (p.tower_damage || 0) / teamTowerDamage >= 0.35) ? 0.3 : 0;
+
+    var raw = Math.max(0.18,
+      0.35 + deathW + dmgW + partW + gpmW + kdaW + towerW + healW + goldFedW -
+      wardCredit - healCredit - dmgCredit - towerCredit);
+    var factors = drivers.slice().sort(function(a,b){ return b.weight - a.weight; })
+      .slice(0, 3).map(function(dd){ return dd.text; });
+    return { p: p, blame: { raw: raw, factors: factors, drivers: drivers } };
+  });
+
+  var meritPartsList = focusTeam.map(function(p){
+    var position = positions.get(p) || 5;
+    var traits = heroTraits(p.hero_id);
+    var w = dutyWeights(position, traits);
+    var drivers = [];
+    var durationMin = Math.max(1, match.duration / 60);
+    var participation = (p.kills + p.assists) / teamKills;
+
+    var partMerit = 1.5 * w.participation * clamp((participation - 0.42) / 0.58, 0, 1);
+    if (partMerit > 0.3) drivers.push({ key: "participation", weight: partMerit,
+      text: "参团率 " + (participation * 100).toFixed(0) + "%" });
+
+    var dmgShare = p.hero_damage / teamDamage;
+    var expDmg = expectedDamageShare(position, traits);
+    var dmgMerit = 1.6 * w.damage * clamp(dmgShare / Math.max(0.05, expDmg) - 0.55, 0, 1);
+    if (dmgMerit > 0.3) drivers.push({ key: "damage", weight: dmgMerit,
+      text: "伤害占比 " + (dmgShare * 100).toFixed(0) + "%（" + position + "号位应有约 " + (expDmg * 100).toFixed(0) + "%）" });
+
+    var deathRatio = p.deaths / (teamDeaths / Math.max(1, focusTeam.length));
+    var deathMerit = 1.1 * clamp(1.2 - deathRatio, 0, 1) * (position <= 2 ? 1 : 0.8);
+    if (deathMerit > 0.3) drivers.push({ key: "deaths", weight: deathMerit,
+      text: p.deaths === 0 ? "全场一次没倒" : "全场只阵亡 " + p.deaths + " 次" });
+
+    var kda = (p.kills + p.assists) / Math.max(1, p.deaths);
+    var kdaScale = position <= 2 ? 1.0 : position === 3 ? 0.8 : 0.55;
+    var kdaMerit = 0.9 * kdaScale * clamp(kda / Math.max(0.4, medianKda) - 0.6, 0, 1);
+    if (kdaMerit > 0.3) drivers.push({ key: "kda", weight: kdaMerit,
+      text: "KDA " + p.kills + "/" + p.deaths + "/" + p.assists + " 全队前列" });
+
+    var expGpm = (EXP_GPM_RATIO[position] != null ? EXP_GPM_RATIO[position] : 1) * avgGpm;
+    if (traits.isHardCarry) expGpm *= 1.08;
+    var gpmMerit = 1.0 * w.gpm * clamp(p.gold_per_min / Math.max(1, expGpm) - 0.62, 0, 1);
+    if (gpmMerit > 0.3) drivers.push({ key: "gpm", weight: gpmMerit,
+      text: "GPM " + p.gold_per_min + " 超出" + position + "号位应有水准" });
+
+    if (traits.isPusher || position === 1) {
+      var towerShare = (p.tower_damage || 0) / teamTowerDamage;
+      var towerMerit = 0.9 * w.tower * clamp(towerShare / 0.3, 0, 1);
+      if (towerMerit > 0.3) drivers.push({ key: "tower", weight: towerMerit,
+        text: "塔伤 " + fmtNum(p.tower_damage || 0) });
+    }
+
+    if (position >= 4 && p.obs_placed != null) {
+      var expObs = EXP_OBS[position] != null ? EXP_OBS[position] : 8;
+      var wardMerit = 0.8 * (position === 5 ? 1 : 0.7) * clamp(p.obs_placed / expObs, 0, 1);
+      if (wardMerit > 0.3) drivers.push({ key: "wards", weight: wardMerit,
+        text: "假眼插了 " + p.obs_placed + " 个" });
+    }
+
+    var healing = p.hero_healing || 0;
+    if (traits.isHealer) {
+      var expHeal = durationMin * (position >= 4 ? 260 : 170);
+      var healMerit = 0.85 * clamp(healing / Math.max(1, expHeal), 0, 1);
+      if (healMerit > 0.3) drivers.push({ key: "healing", weight: healMerit,
+        text: "治疗量 " + fmtNum(healing) });
+    } else if (position >= 4 && healing > 9000) {
+      drivers.push({ key: "healing", weight: 0.4, text: "治疗量 " + fmtNum(healing) });
+    }
+
+    var raw = 0.3 + drivers.reduce(function(a, dd){ return a + dd.weight; }, 0);
+    var factors = drivers.slice().sort(function(a,b){ return b.weight - a.weight; })
+      .slice(0, 3).map(function(dd){ return dd.text; });
+    return { p: p, blame: { raw: raw, factors: factors, drivers: drivers } };
+  });
+
+  var parts = focusWon ? meritPartsList : blamePartsList;
+  var totalRaw = parts.reduce(function(a, x){ return a + x.blame.raw; }, 0);
+  var shares = parts.map(function(x){ return (x.blame.raw / totalRaw) * 100; });
+  var pcts = largestRemainder(shares);
+
+  var teamDamageSorted = focusTeam.slice().sort(function(a,b){ return a.hero_damage - b.hero_damage; });
+  var lowestDamage = teamDamageSorted[0];
+  var highestDamage = teamDamageSorted[teamDamageSorted.length - 1];
+  var mostDeathsP = focusTeam.slice().sort(function(a,b){ return b.deaths - a.deaths; })[0];
+  var fewestDeathsP = focusTeam.slice().sort(function(a,b){ return a.deaths - b.deaths; })[0];
+  var topTowerP = focusTeam.slice().sort(function(a,b){ return (b.tower_damage || 0) - (a.tower_damage || 0); })[0];
+
+  var players = parts
+    .map(function(x, i){ return { x: x, pct: pcts[i] || 0 }; })
+    .sort(function(a,b){ return b.pct - a.pct; })
+    .map(function(entry, rankIdx){
+      var x = entry.x, pct = entry.pct;
+      var p = x.p;
+      var isTop = rankIdx === 0;
+      var position = positions.get(p) || 5;
+      var hero = heroOf(p.hero_id);
+      var rank = rankLabel(p.rank_tier);
+      var name = displayName(p);
+      var review;
+
+      if (focusWon) {
+        var traitsW = heroTraits(p.hero_id);
+        var praise = [];
+        praise.push(hero.cn + "，" + (rank ? rank + "的" : "") + position + "号位" +
+          (isTop ? "，本局头号功臣" : pct >= 20 ? "，这把功劳过硬" : ""));
+        praise.push("本职是" + dutyText(position, p.hero_id) + "——这把干得明明白白");
+        var oppW = position <= 3 ? laneOpponent(p) : undefined;
+        if (parsed && oppW && p.lh_t && oppW.lh_t) {
+          var myLhW = p.lh_t[10], oppLhW = oppW.lh_t[10];
+          if (myLhW !== undefined && oppLhW !== undefined && oppLhW >= 20 && myLhW - oppLhW >= 18) {
+            praise.push("10分钟" + myLhW + "刀，压着对面" + heroOf(oppW.hero_id).cn + "（" + oppLhW + "刀）打——对线就把对面打穿了");
+          }
+        }
+        var mDrivers = x.blame.drivers.slice().sort(function(a,b){ return b.weight - a.weight; });
+        mDrivers.slice(0, 2).forEach(function(dd){
+          if (dd.key === "participation")
+            praise.push(traitsW.isInitiator
+              ? "全队" + teamKills + "个人头参与了" + (p.kills + p.assists) + "个——团基本都是他开起来的"
+              : "全队" + teamKills + "个人头参与了" + (p.kills + p.assists) + "个，该在的团都在");
+          else if (dd.key === "damage")
+            praise.push(p === highestDamage
+              ? "伤害全队最高（" + fmtNum(p.hero_damage) + "）——输出拉满，火力就是他"
+              : "伤害" + fmtNum(p.hero_damage) + "，占比" + ((p.hero_damage / teamDamage) * 100).toFixed(0) + "%——输出给得很足");
+          else if (dd.key === "deaths")
+            praise.push(p.deaths === 0
+              ? "全场一次没倒——活着才有输出和技能，这点他最明白"
+              : p === fewestDeathsP
+                ? "全场只倒了" + p.deaths + "次，全队最少——活着才有输出和技能，这点他最明白"
+                : "全场只阵亡" + p.deaths + "次，没给对面留什么机会");
+          else if (dd.key === "kda")
+            praise.push("战绩 " + p.kills + "/" + p.deaths + "/" + p.assists + "，打得又稳又狠");
+          else if (dd.key === "gpm")
+            praise.push("GPM " + p.gold_per_min + "——发育这块没掉过链子，装备成型得比谁都快");
+          else if (dd.key === "tower")
+            praise.push(p === topTowerP
+              ? "塔伤全队最高（" + fmtNum(p.tower_damage || 0) + "）——推进拉满，地图是他推出来的"
+              : "塔伤" + fmtNum(p.tower_damage || 0) + "，推进没少出力");
+          else if (dd.key === "wards")
+            praise.push("假眼插了" + (p.obs_placed || 0) + "个——视野这块，全队靠他");
+          else if (dd.key === "healing")
+            praise.push("治疗量" + fmtNum(p.hero_healing || 0) + "——队友想死都难");
+        });
+        praise.push(isTop ? "首功无可争议，庆功宴上坐主位"
+          : pct >= 20 ? "这杯庆功酒，喝得理直气壮"
+          : pct >= 14 ? "功劳簿上，记你浓重一笔" : "功劳簿上也有你一笔，酒照喝");
+        review = praise.join("；") + "。";
+      } else {
+        var traits = heroTraits(p.hero_id);
+        var sentences = [];
+        sentences.push(hero.cn + "，" + (rank ? rank + "的" : "") + position + "号位" +
+          (isTop ? "，本局头号黑锅" : pct <= 11 ? "，这把相对干净" : ""));
+        sentences.push("本职是" + dutyText(position, p.hero_id));
+        var opp = position <= 3 ? laneOpponent(p) : undefined;
+        if (parsed && opp && p.lh_t && opp.lh_t) {
+          var myLh = p.lh_t[10], oppLh = opp.lh_t[10];
+          if (myLh !== undefined && oppLh !== undefined && oppLh >= 20) {
+            var oppHero = heroOf(opp.hero_id).cn;
+            if (myLh - oppLh >= 18) {
+              sentences.push("10分钟" + myLh + "刀压着对面" + oppHero + oppLh + "刀打，对线是赢了，可惜没把优势打成胜势");
+            } else if (oppLh - myLh >= 18) {
+              sentences.push("10分钟才" + myLh + "刀，被对面" + oppHero + "（" + oppLh + "刀）压在塔下打");
+            }
+          }
+        }
+        var drivers = x.blame.drivers.slice().sort(function(a,b){ return b.weight - a.weight; });
+        drivers.slice(0, 2).forEach(function(dd){
+          if (dd.key === "deaths")
+            sentences.push(p === mostDeathsP
+              ? (traits.isEscape
+                  ? "全场倒了" + p.deaths + "次，全队最多——有位移有逃生还这么倒，提款机本机"
+                  : position === 1
+                    ? "全场倒了" + p.deaths + "次，全队最多——大哥一倒就断发育，提款机本机"
+                    : traits.isInitiator
+                      ? "全场倒了" + p.deaths + "次，全队最多——先手位总先倒，团还没开人先没了"
+                      : "全场倒了" + p.deaths + "次，全队最多，提款机本机")
+              : "全场阵亡" + p.deaths + "次");
+          else if (dd.key === "damage")
+            sentences.push(position >= 4
+              ? "伤害只有" + fmtNum(p.hero_damage) + "——辅助伤害低本不算大锅，问题是别的本职也没见着"
+              : (traits.isNuker && !traits.isCarry)
+                ? "伤害只有" + fmtNum(p.hero_damage) + "，占比" + ((p.hero_damage / teamDamage) * 100).toFixed(0) + "%——靠技能吃饭的英雄，技能是交了，伤害没打出来"
+                : (traits.isHardCarry || traits.isCarry)
+                  ? "伤害只有" + fmtNum(p.hero_damage) + "，占比" + ((p.hero_damage / teamDamage) * 100).toFixed(0) + "%——全队养出来的后期输出，团战没打出来"
+                  : p === lowestDamage
+                    ? "伤害全队垫底，只有" + fmtNum(p.hero_damage) + "，存在感约等于小兵"
+                    : "伤害只有" + fmtNum(p.hero_damage) + "，占比" + ((p.hero_damage / teamDamage) * 100).toFixed(0) + "%，没打出这个位置该有的输出");
+          else if (dd.key === "participation")
+            sentences.push(traits.isInitiator
+              ? "全队" + teamKills + "个人头只参与了" + (p.kills + p.assists) + "个——先手位不在场，这团根本开不起来"
+              : (traits.isDisabler && position >= 4)
+                ? "全队" + teamKills + "个人头只参与了" + (p.kills + p.assists) + "个——控制位总缺席，该留的人一个没留住"
+                : position === 2
+                  ? "全队" + teamKills + "个人头只参与了" + (p.kills + p.assists) + "个——中单是节奏点，你不带节奏全队就各刷各的"
+                  : "全队" + teamKills + "个人头只参与了" + (p.kills + p.assists) + "个，团战总在逛街");
+          else if (dd.key === "gpm")
+            sentences.push((position === 1 || traits.isHardCarry)
+              ? "GPM 只有" + p.gold_per_min + "——大核的活就是刷钱，这钱没刷出来，后期自然没人能站出来"
+              : position === 2
+                ? "GPM 只有" + p.gold_per_min + "——中单既没打出节奏，钱也没补回来"
+                : "GPM 只有" + p.gold_per_min + "，钱也没刷出来");
+          else if (dd.key === "tower")
+            sentences.push(traits.isPusher
+              ? "塔伤只有" + fmtNum(p.tower_damage || 0) + "——选个带推进的英雄，塔却没推进去，地图一直打不开"
+              : "塔伤只有" + fmtNum(p.tower_damage || 0) + "——光刷不推，赢了线也变不成地图压力");
+          else if (dd.key === "healing")
+            sentences.push("治疗量只有" + fmtNum(p.hero_healing || 0) + "——队里就指望你抬血，关键时候没见你把人奶回来");
+          else if (dd.key === "wards")
+            sentences.push(position === 5
+              ? "假眼只插了" + (p.obs_placed || 0) + "个——5 号位的饭碗就是视野，视野一片黑，大哥连线都不敢带"
+              : "假眼只插了" + (p.obs_placed || 0) + "个，进攻眼没做出去，游走抓人全靠蒙");
+          else if (dd.key === "goldFed")
+            sentences.push(dd.text);
+        });
+        if (pct <= 15) {
+          if (traits.isInitiator && (p.kills + p.assists) / teamKills >= 0.6)
+            sentences.push("参团率" + (((p.kills + p.assists) / teamKills) * 100).toFixed(0) + "%，团基本都是他在场开的，先手的活干了");
+          if (p === highestDamage && position <= 3)
+            sentences.push("伤害全队最高（" + fmtNum(p.hero_damage) + "），输出的活是真干了");
+          var maxTower = Math.max.apply(null, focusTeam.map(function(q){ return q.tower_damage || 0; }));
+          if ((p.tower_damage || 0) > 0 && p.tower_damage === maxTower && (traits.isPusher || position === 1))
+            sentences.push("塔伤全队最高（" + fmtNum(p.tower_damage || 0) + "），推进没少干");
+          if ((p.obs_placed || 0) >= 10)
+            sentences.push("假眼插了" + p.obs_placed + "个，眼位这本职没落下");
+          if ((p.hero_healing || 0) > 9000)
+            sentences.push(traits.isHealer
+              ? "治疗量" + fmtNum(p.hero_healing || 0) + "，抬血的本职尽力了"
+              : "治疗量" + fmtNum(p.hero_healing || 0) + "，奶也尽力了");
+        }
+        sentences.push(isTop ? "主锅无可争议，狗头铡伺候"
+          : pct >= 20 ? "这口锅，你得背上一大半"
+          : pct >= 14 ? "有锅，但还排不到第一个斩" : "这把主锅轮不到你，顶多旁听");
+        review = sentences.join("；") + "。";
+      }
+
+      return {
+        accountId: p.account_id != null ? p.account_id : null,
+        name: name,
+        heroId: p.hero_id,
+        heroCn: hero.cn,
+        heroEn: hero.en,
+        position: position,
+        laneLabel: laneLabelOf(p),
+        sharePct: pct,
+        review: review,
+        factors: x.blame.factors,
+        kills: p.kills,
+        deaths: p.deaths,
+        assists: p.assists,
+        heroDamage: p.hero_damage,
+        heroHealing: p.hero_healing || 0,
+        towerDamage: p.tower_damage || 0,
+        gpm: p.gold_per_min,
+        xpm: p.xp_per_min,
+        lastHits: p.last_hits,
+        obsPlaced: p.obs_placed != null ? p.obs_placed : null,
+        senPlaced: p.sen_placed != null ? p.sen_placed : null,
+        rankTier: p.rank_tier != null ? p.rank_tier : null,
+        rankLabel: rank,
+        isUser: p.account_id === USER_ACCOUNT_ID
+      };
+    });
+
+  var story = focusWon
+    ? buildWinStory(match, focusTeam, opponents, parsed)
+    : buildStory(match, focusTeam, positions, parsed);
+  var top = players[0];
+  var userPlayer = match.players.find(function(p){ return p.account_id === USER_ACCOUNT_ID; });
+
+  return {
+    matchId: Number(match.match_id),
+    radiantWin: match.radiant_win,
+    radiantScore: match.radiant_score,
+    direScore: match.dire_score,
+    duration: match.duration,
+    startTime: match.start_time,
+    gameMode: match.game_mode != null ? match.game_mode : null,
+    parsed: parsed,
+    mode: focusWon ? "celebration" : "blame",
+    focusSide: focusIsRadiant ? "天辉" : "夜魇",
+    loserSide: loserIsRadiant ? "天辉" : "夜魇",
+    winnerSide: loserIsRadiant ? "夜魇" : "天辉",
+    topName: top ? top.name : "",
+    topHeroCn: top ? top.heroCn : "",
+    topHeroId: top ? top.heroId : 0,
+    topSharePct: top ? top.sharePct : 0,
+    players: players,
+    storyHeadline: story.headline,
+    storySegments: story.segments,
+    userInMatch: userPlayer != null,
+    userWon: userPlayer ? userPlayer.isRadiant === match.radiant_win : null,
+    userHeroId: userPlayer ? userPlayer.hero_id : null
+  };
+}
+</script>
+
+<script>
+"use strict";
+/* ================= OpenDota 直连（浏览器端，无后端） ================= */
+var API = "https://api.opendota.com/api";
+var PAGE_SIZE = 20;
+/* 静态版内存缓存：同一场判过一次，本次打开内不再重复请求解析轮询。 */
+var verdictCache = new Map();
+
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+async function fetchJson(url, opts){
+  opts = opts || {};
+  var timeoutMs = opts.timeoutMs || 20000;
+  var retries = opts.retries || 0;
+  for (var attempt = 0; attempt <= retries; attempt++) {
+    try {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function(){ ctrl.abort(); }, timeoutMs);
+      var res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) {
+        if (res.status >= 500 && attempt < retries) continue;
+        return null;
+      }
+      return await res.json();
+    } catch (e) {
+      if (attempt >= retries) return null;
+    }
+  }
+  return null;
+}
+
+async function fetchMatch(matchId){
+  var m = await fetchJson(API + "/matches/" + matchId);
+  if (m && m.match_id != null) m.match_id = Number(m.match_id);
+  return m;
+}
+function usableMatch(m){ return !!m && Array.isArray(m.players) && m.players.length >= 10; }
+async function requestParse(matchId){
+  try {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function(){ ctrl.abort(); }, 10000);
+    await fetch(API + "/request/" + matchId, { method: "POST", signal: ctrl.signal });
+    clearTimeout(timer);
+  } catch (e) { /* best effort */ }
+}
+async function pollForParsed(matchId, current, onTick){
+  var latest = current;
+  for (var attempt = 0; attempt < 16; attempt++) {
+    await sleep(5000);
+    if (onTick) onTick(attempt + 1);
+    var next = await fetchMatch(matchId);
+    if (usableMatch(next)) {
+      latest = next;
+      if (isParsedMatch(next)) break;
+    }
+  }
+  return latest;
+}
+
+/* ================= 列表数据 ================= */
+async function loadMyMatches(offset){
+  var profilePromise = fetchJson(API + "/players/" + USER_ACCOUNT_ID, { retries: 1 });
+  var rows;
+  if (offset === 0) {
+    rows = await fetchJson(API + "/players/" + USER_ACCOUNT_ID + "/recentMatches", { retries: 1 });
+  } else {
+    var project = ["hero_id","start_time","kills","deaths","assists","gold_per_min","hero_damage"]
+      .map(function(p){ return "project=" + p; }).join("&");
+    rows = await fetchJson(API + "/players/" + USER_ACCOUNT_ID + "/matches?limit=" + PAGE_SIZE + "&offset=" + offset + "&" + project,
+      { timeoutMs: 15000, retries: 1 });
+  }
+  var profile = await profilePromise;
+  var profileName = (profile && profile.profile && profile.profile.personaname) || "揍敌客";
+  var rl = rankLabel(profile ? profile.rank_tier : null);
+  if (!rows) return { ok: false, profileName: profileName, rankLabel: rl, matches: [], hasMore: false };
+  return {
+    ok: true,
+    profileName: profileName,
+    rankLabel: rl,
+    matches: rows.map(function(r){
+      return {
+        matchId: Number(r.match_id),
+        heroId: r.hero_id,
+        heroCn: (HERO_BY_ID.get(r.hero_id) || {}).cn || ("英雄" + r.hero_id),
+        won: (r.player_slot < 128) === r.radiant_win,
+        duration: r.duration,
+        startTime: r.start_time,
+        kills: r.kills || 0,
+        deaths: r.deaths || 0,
+        assists: r.assists || 0,
+        gpm: r.gold_per_min || 0,
+        heroDamage: r.hero_damage || 0,
+        ranked: r.lobby_type === 7,
+        gameMode: r.game_mode
+      };
+    }),
+    hasMore: rows.length === PAGE_SIZE
+  };
+}
+
+async function loadSquadMatches(){
+  var perAccount = await Promise.all(SQUAD.map(function(m){
+    return fetchJson(API + "/players/" + m.accountId + "/recentMatches", { timeoutMs: 15000, retries: 1 });
+  }));
+  var anyOk = perAccount.some(function(rows){ return rows != null; });
+  var byMatch = new Map();
+  SQUAD.forEach(function(member, i){
+    var rows = perAccount[i];
+    if (!rows) return;
+    rows.forEach(function(row){
+      var matchId = Number(row.match_id);
+      var acc = byMatch.get(matchId);
+      if (!acc) {
+        acc = { startTime: row.start_time, duration: row.duration, gameMode: row.game_mode,
+          lobbyType: row.lobby_type, radiantWin: row.radiant_win, sides: new Map() };
+        byMatch.set(matchId, acc);
+      }
+      var isRadiant = row.player_slot < 128;
+      var sideMap = acc.sides.get(isRadiant);
+      if (!sideMap) { sideMap = new Map(); acc.sides.set(isRadiant, sideMap); }
+      if (!sideMap.has(member.person)) sideMap.set(member.person, { member: member, row: row });
+    });
+  });
+  var matches = [];
+  byMatch.forEach(function(acc, matchId){
+    var radiantSide = acc.sides.get(true), direSide = acc.sides.get(false);
+    var rCount = radiantSide ? radiantSide.size : 0;
+    var dCount = direSide ? direSide.size : 0;
+    var focusIsRadiant = null;
+    if (rCount >= 2 && rCount >= dCount) focusIsRadiant = true;
+    else if (dCount >= 2) focusIsRadiant = false;
+    if (focusIsRadiant === null) return;
+    var sideMap = focusIsRadiant ? radiantSide : direSide;
+    if (!sideMap) return;
+    var members = Array.from(sideMap.values())
+      .sort(function(a,b){ return SQUAD.indexOf(a.member) - SQUAD.indexOf(b.member); })
+      .map(function(entry){
+        return {
+          label: entry.member.label,
+          heroId: entry.row.hero_id,
+          heroCn: (HERO_BY_ID.get(entry.row.hero_id) || {}).cn || ("英雄" + entry.row.hero_id),
+          isUser: entry.member.accountId === USER_ACCOUNT_ID
+        };
+      });
+    matches.push({
+      matchId: matchId,
+      startTime: acc.startTime,
+      duration: acc.duration,
+      won: focusIsRadiant === acc.radiantWin,
+      ranked: acc.lobbyType === 7,
+      gameMode: acc.gameMode,
+      userInMatch: members.some(function(m){ return m.isUser; }),
+      members: members
+    });
+  });
+  matches.sort(function(a,b){ return b.startTime - a.startTime; });
+  return { ok: anyOk, matches: matches.slice(0, 30) };
+}
+
+/* ================= 长图导出（与原版同一套路：SVG foreignObject + 图片直绘） ================= */
+function inlineComputedStyles(source, target){
+  var computed = window.getComputedStyle(source);
+  var style = target.style;
+  for (var i = 0; i < computed.length; i++) {
+    var prop = computed.item(i);
+    style.setProperty(prop, computed.getPropertyValue(prop), computed.getPropertyPriority(prop));
+  }
+  var sourceKids = source.children, targetKids = target.children;
+  for (var j = 0; j < sourceKids.length; j++) {
+    if (sourceKids[j] && targetKids[j]) inlineComputedStyles(sourceKids[j], targetKids[j]);
+  }
+}
+function measureImages(node){
+  var nodeRect = node.getBoundingClientRect();
+  var placements = [];
+  node.querySelectorAll("img").forEach(function(img){
+    if (img.closest('[data-export-hide="true"]')) return;
+    if (!img.complete || img.naturalWidth === 0) return;
+    var r = img.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return;
+    var cs = window.getComputedStyle(img);
+    placements.push({
+      img: img, x: r.left - nodeRect.left, y: r.top - nodeRect.top,
+      w: r.width, h: r.height,
+      radius: parseFloat(cs.borderTopLeftRadius) || 0,
+      objectFit: cs.objectFit,
+      artwork: img.hasAttribute("data-artwork")
+    });
+  });
+  return placements;
+}
+function roundedRectPath(ctx2d, x, y, w, h, r){
+  var rad = Math.min(r, w/2, h/2);
+  ctx2d.beginPath();
+  ctx2d.moveTo(x + rad, y);
+  ctx2d.lineTo(x + w - rad, y);
+  ctx2d.arcTo(x + w, y, x + w, y + rad, rad);
+  ctx2d.lineTo(x + w, y + h - rad);
+  ctx2d.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+  ctx2d.lineTo(x + rad, y + h);
+  ctx2d.arcTo(x, y + h, x, y + h - rad, rad);
+  ctx2d.lineTo(x, y + rad);
+  ctx2d.arcTo(x, y, x + rad, y, rad);
+  ctx2d.closePath();
+}
+function drawPlacement(ctx2d, p, dx, dy, dw, dh){
+  ctx2d.save();
+  if (p.radius > 0) { roundedRectPath(ctx2d, dx, dy, dw, dh, p.radius * (dw / p.w)); ctx2d.clip(); }
+  if (p.objectFit === "cover") {
+    var scale = Math.max(dw / p.img.naturalWidth, dh / p.img.naturalHeight);
+    var sw = dw / scale, sh = dh / scale;
+    var sx = (p.img.naturalWidth - sw) / 2, sy = (p.img.naturalHeight - sh) / 2;
+    ctx2d.drawImage(p.img, sx, sy, sw, sh, dx, dy, dw, dh);
+  } else {
+    ctx2d.drawImage(p.img, dx, dy, dw, dh);
+  }
+  ctx2d.restore();
+}
+async function loadSvgImage(svg){
+  return await new Promise(function(resolve, reject){
+    var img = new Image();
+    img.onload = function(){ resolve(img); };
+    img.onerror = function(){ reject(new Error("长图渲染失败")); };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+}
+async function captureNodeToPng(node){
+  var width = node.offsetWidth + 32;
+  var height = node.offsetHeight + 28;
+  var PAD_X = 16, PAD_T = 20;
+  var placements = measureImages(node);
+  var clone = node.cloneNode(true);
+  inlineComputedStyles(node, clone);
+  clone.querySelectorAll('[data-export-hide="true"]').forEach(function(el){ el.remove(); });
+  clone.querySelectorAll("img").forEach(function(img){ img.style.visibility = "hidden"; });
+  clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+  clone.style.boxSizing = "border-box";
+  clone.style.width = width + "px";
+  clone.style.height = height + "px";
+  clone.style.margin = "0";
+  clone.style.padding = "20px 16px 8px";
+  clone.style.backgroundColor = "transparent";
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + " " + height + '">' +
+    '<foreignObject x="0" y="0" width="' + width + '" height="' + height + '">' +
+    new XMLSerializer().serializeToString(clone) + "</foreignObject></svg>";
+  var svgImg = await loadSvgImage(svg);
+  var ratio = Math.max(1, Math.min(2, 8000 / width, 8000 / height));
+  var canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  var ctx2d = canvas.getContext("2d");
+  if (!ctx2d) throw new Error("长图渲染失败");
+  ctx2d.fillStyle = "#0d0b09";
+  ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+  function drawAt(p){
+    drawPlacement(ctx2d, p, (p.x + PAD_X) * ratio, (p.y + PAD_T) * ratio, p.w * ratio, p.h * ratio);
+  }
+  placements.forEach(function(p){ if (p.artwork) drawAt(p); });
+  ctx2d.drawImage(svgImg, 0, 0, canvas.width, canvas.height);
+  placements.forEach(function(p){ if (!p.artwork) drawAt(p); });
+  var blob = await new Promise(function(resolve){ canvas.toBlob(resolve, "image/png"); });
+  if (!blob) throw new Error("长图渲染失败");
+  return blob;
+}
+
+/* ================= UI ================= */
+var $ = function(id){ return document.getElementById(id); };
+var currentVerdict = null;
+var exporting = false;
+
+function showHome(){
+  $("view-verdict").hidden = true;
+  $("view-home").hidden = false;
+  window.scrollTo({ top: 0 });
+}
+function showVerdictView(){
+  $("view-home").hidden = true;
+  $("view-verdict").hidden = false;
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------- 我的比赛 ---------- */
+var myState = { offset: 0, hasMore: false, loading: false, loaded: false, laterFailed: false };
+
+function myRowHtml(row){
+  return '<button type="button" class="row-btn" data-open-match="' + row.matchId + '" aria-label="分锅分析比赛 ' + row.matchId + '，' + esc(row.heroCn) + '，' + (row.won ? "胜利" : "败北") + '">' +
+    heroImgHtml(row.heroId, "thumb-list") +
+    '<span class="row-main">' +
+      '<span class="row-line1"><span class="row-title">' + esc(row.heroCn) + '</span>' +
+      '<span class="pill ' + (row.won ? "win" : "lose") + '">' + (row.won ? "胜" : "负") + '</span>' +
+      '<span class="row-meta">' + (row.ranked ? "天梯" : "普通") + ' · ' + fmtDuration(row.duration) + '</span></span>' +
+      '<span class="row-line2">K/D/A ' + row.kills + '/' + row.deaths + '/' + row.assists + ' · 伤害 ' + fmtNum(row.heroDamage) + ' · GPM ' + row.gpm + '</span>' +
+      '<span class="row-line3">' + fmtDate(row.startTime) + ' ' + fmtTime(row.startTime) + ' · 比赛 ' + row.matchId + '</span>' +
+    '</span>' +
+    '<span class="row-cta">开庭 ›</span></button>';
+}
+function renderMyMore(){
+  var box = $("my-more");
+  if (myState.loading) {
+    box.innerHTML = '<button type="button" class="btn-more" disabled>正在翻旧卷宗…</button>';
+  } else if (myState.hasMore) {
+    box.innerHTML = '<button type="button" class="btn-more" id="my-more-btn">加载更多比赛</button>';
+    $("my-more-btn").addEventListener("click", function(){ loadMyPage(myState.offset); });
+  } else if (myState.laterFailed) {
+    box.innerHTML = '<div class="state-msg">更早的卷宗这次没调出来，OpenDota 那头又卡住了。<br>' +
+      '<button type="button" class="btn-outline" id="my-retry-btn">重新调取</button></div>';
+    $("my-retry-btn").addEventListener("click", function(){ loadMyPage(0, true); });
+  } else if (myState.loaded) {
+    box.innerHTML = '<p class="list-end">卷宗到底了。</p>';
+  } else {
+    box.innerHTML = "";
+  }
+}
+async function loadMyPage(offset, reset){
+  if (myState.loading) return;
+  myState.loading = true;
+  if (offset === 0) { $("my-body").innerHTML = '<p class="state-msg">正在调取卷宗…</p>'; $("my-more").innerHTML = ""; }
+  else renderMyMore();
+  var res = await loadMyMatches(offset);
+  myState.loading = false;
+  if (offset === 0) {
+    $("my-title").textContent = res.profileName + " 的卷宗";
+    $("my-rank").textContent = res.rankLabel || "";
+    if (!res.ok) {
+      $("my-body").innerHTML = '<div class="state-msg">OpenDota 暂时没应声，卷宗没调出来。<br>' +
+        '<button type="button" class="btn-outline" id="my-retry-btn">重新调取</button></div>';
+      $("my-retry-btn").addEventListener("click", function(){ loadMyPage(0, true); });
+      $("my-more").innerHTML = "";
+      return;
+    }
+    $("my-body").innerHTML = res.matches.map(myRowHtml).join("");
+    myState.offset = PAGE_SIZE;
+    myState.hasMore = res.hasMore;
+    myState.loaded = true;
+    myState.laterFailed = false;
+  } else {
+    if (!res.ok) {
+      myState.laterFailed = true;
+      myState.hasMore = false;
+    } else {
+      $("my-body").insertAdjacentHTML("beforeend", res.matches.map(myRowHtml).join(""));
+      myState.offset = offset + PAGE_SIZE;
+      myState.hasMore = res.hasMore;
+    }
+  }
+  renderMyMore();
+}
+
+/* ---------- 开黑车队 ---------- */
+function squadRowHtml(row){
+  var names = row.members.map(function(m){ return m.label; }).join("、");
+  var thumbs = '<span class="squad-stack">' + row.members.slice(0, 3).map(function(m){
+    return heroImgHtml(m.heroId, "thumb-squad");
+  }).join("") + '</span>';
+  return '<button type="button" class="row-btn" data-open-match="' + row.matchId + '" aria-label="' + (row.won ? "庆功宴" : "分锅") + '分析开黑局 ' + row.matchId + '，车队成员 ' + esc(names) + '，' + (row.won ? "胜利" : "败北") + '">' +
+    thumbs +
+    '<span class="row-main">' +
+      '<span class="row-line1"><span class="row-title">' + esc(names) + '</span>' +
+      '<span class="pill ' + (row.won ? "win" : "lose") + '">' + (row.won ? "胜" : "负") + '</span>' +
+      (row.userInMatch ? "" : '<span class="pill neutral">你没上场</span>') + '</span>' +
+      '<span class="row-line2">' + esc(row.members.map(function(m){ return m.label + "·" + m.heroCn; }).join(" · ")) + '</span>' +
+      '<span class="row-line3">' + (row.ranked ? "天梯" : "普通") + ' · ' + fmtDuration(row.duration) + ' · ' +
+        fmtDate(row.startTime) + ' ' + fmtTime(row.startTime) + ' · 比赛 ' + row.matchId + '</span>' +
+    '</span>' +
+    '<span class="row-cta">' + (row.won ? "庆功 ›" : "开庭 ›") + '</span></button>';
+}
+async function loadSquad(){
+  var res = await loadSquadMatches();
+  var body = $("squad-body");
+  if (!res.ok) {
+    body.innerHTML = '<div class="state-msg">OpenDota 暂时没应声，开黑局没查出来。<br>' +
+      '<button type="button" class="btn-outline" id="squad-retry-btn">重新查</button></div>';
+    $("squad-retry-btn").addEventListener("click", loadSquad);
+    return;
+  }
+  if (res.matches.length === 0) {
+    body.innerHTML = '<p class="state-msg">最近没查到车队两人以上同队的局——大伙儿最近都在单排。</p>';
+    return;
+  }
+  body.innerHTML = res.matches.map(squadRowHtml).join("");
+}
+
+/* ---------- 判令页 ---------- */
+function scrollHtml(v){
+  var celebration = v.mode === "celebration";
+  var top = v.players[0];
+  var seal = celebration
+    ? "<span>慶</span><span>功</span><span>宴</span><span>印</span>"
+    : "<span>開</span><span>封</span><span>府</span><span>印</span>";
+  var verdictText = celebration
+    ? '<p class="scroll-verdict-text">查明：<span class="who">' + esc(v.topName) + '（' + esc(v.topHeroCn) + '）</span>，对本局胜利居功至伟，现封为——<span class="judgement">本局头号功臣！</span></p>' +
+      '<p class="scroll-bigline">摆宴庆功，<br>论功行赏！</p>'
+    : '<p class="scroll-verdict-text">查明：<span class="who">' + esc(v.topName) + '（' + esc(v.topHeroCn) + '）</span>，对本局败局负主要责任，现判为——<span class="judgement">本局头号黑锅！</span></p>' +
+      '<p class="scroll-bigline">验明正身，<br>狗头铡伺候！</p>';
+  var topStrip = "";
+  if (top) {
+    topStrip = '<div class="scroll-top-strip">' + heroImgHtml(top.heroId, "thumb-top") +
+      '<div style="min-width:0"><p class="tname">' + esc(top.name) + (top.isUser ? "（就是你）" : "") + '</p>' +
+      '<p class="tsub">' + esc(top.heroCn) + ' · ' + top.position + '号位（推定）' +
+      (top.laneLabel ? ' · 出门' + esc(top.laneLabel) : "") + ' · ' + (celebration ? "功劳占比" : "责任占比") + ' ' + top.sharePct + '%</p></div></div>';
+    /* top strip thumb sizing via cqw: override fixed px with inline style */
+    topStrip = topStrip.replace('class="hero-thumb thumb-top"', 'class="hero-thumb thumb-top" style="width:16cqw;height:9cqw;flex-shrink:0"');
+  }
+  return '<section aria-label="判令"><div class="scroll-wrap">' +
+    '<img src="assets/' + (celebration ? "celebration-scroll.webp" : "scroll-hero.webp") + '" alt="" data-artwork="true">' +
+    '<div class="scroll-fade"></div>' +
+    '<div class="scroll-overlay ' + (celebration ? "celebration" : "blame") + '">' +
+      '<div class="seal font-display" aria-hidden="true">' + seal + '</div>' +
+      '<p class="scroll-matchline">比赛 ' + v.matchId + (v.parsed ? "" : " · 已请求解析 · 简版") + '</p>' +
+      '<h2 class="scroll-title">' + (celebration ? "庆功宴" : "判令") + '</h2>' +
+      '<div class="scroll-score"><span>' + esc(v.winnerSide) + '<span class="won-word">获胜</span></span>' +
+      '<span class="score">' + v.radiantScore + ' : ' + v.direScore + '</span><span>' + fmtClock(v.duration) + '</span></div>' +
+      verdictText + topStrip +
+    '</div></div></section>';
+}
+function playerRowHtml(player, rank, mode){
+  var isTop = rank === 0;
+  var celebration = mode === "celebration";
+  var stats = 'K/D/A ' + player.kills + '/' + player.deaths + '/' + player.assists + ' · 伤害 ' + fmtNum(player.heroDamage) + ' · GPM ' + player.gpm +
+    (player.obsPlaced != null ? ' · 假眼 ' + player.obsPlaced + (player.senPlaced != null ? ' · 真眼 ' + player.senPlaced : "") : "") +
+    (player.heroHealing > 0 ? ' · 治疗 ' + fmtNum(player.heroHealing) : "");
+  return '<article class="player-row"><div class="player-top">' +
+    heroImgHtml(player.heroId, "thumb-row") +
+    '<div class="row-main"><p class="player-name-line"><span class="player-name">' + esc(player.name) + '</span>' +
+    (player.isUser ? '<span class="tag-you">你</span>' : "") +
+    (isTop ? '<span class="tag-top ' + (celebration ? "celebration" : "blame") + '">' + (celebration ? "头号功臣" : "头号黑锅") + '</span>' : "") +
+    '</p><p class="player-sub">' + esc(player.heroCn) + ' · ' + player.position + '号位（推定）' +
+    (player.laneLabel ? ' · 出门' + esc(player.laneLabel) : "") +
+    (player.rankLabel ? ' · ' + esc(player.rankLabel) : "") + '</p></div>' +
+    '<div class="share-box"><p class="share-num' + (isTop ? (celebration ? " top-celebration" : " top-blame") : "") + '">' +
+      player.sharePct + '<span class="pct">%</span></p>' +
+    '<p class="share-label">' + (celebration ? "功劳占比" : "责任占比") + '</p></div></div>' +
+    '<div class="share-bar" role="img" aria-label="' + (celebration ? "功劳占比" : "责任占比") + ' ' + player.sharePct + '%">' +
+      '<div class="' + (isTop ? (celebration ? "top-celebration" : "top-blame") : "") + '" style="width:' + player.sharePct + '%"></div></div>' +
+    '<p class="review">' + esc(player.review) + '</p>' +
+    '<p class="player-stats">' + esc(stats) + '</p></article>';
+}
+function storyHtml(v){
+  var title = v.mode === "celebration" ? "这局怎么赢的" : "这局怎么输的";
+  var items = v.storySegments.map(function(seg, i){
+    return '<li><span class="seg-title">' + (i + 1) + '. ' + esc(seg.title) + '：</span><span class="seg-body"> ' + esc(seg.body) + '</span></li>';
+  }).join("");
+  return '<section class="story-sec" aria-label="' + title + '"><h2 class="font-display">' + title + '</h2>' +
+    '<p class="story-headline">' + esc(v.storyHeadline) + '</p>' +
+    '<ol class="story-list">' + items + '</ol></section>';
+}
+function closingHtml(v){
+  var celebration = v.mode === "celebration";
+  var algoParas = celebration
+    ? '<p>赢了不分锅，分功。判哪一边先看开黑车队：同一边有两名以上车队成员就判车队那一边，你不在的开黑局也一样；没有车队局时判你那一边。位置还是先看出门分路（规则同分锅），功劳用的是同一套位置职责 × 英雄特性的尺子，只是反过来量谁把本职干得超出预期。</p>' +
+      '<p>伤害、参团、发育（GPM）超出这个位置该有的水准算功，死得少、KDA 漂亮算功；先手位看参团开团，5 号位不查伤害和钱，专看眼位、参团和救人抬血；带推进的英雄另记塔伤，能治疗的英雄另记治疗量。五人功劳归一化为 100%，不设单人封顶——功有多大就记多大。</p>'
+    : '<p>几号位先看出门分路：开局走优势路的核心是 1 号位、陪他的辅助是 5 号位，走中路的是 2 号位，走劣势路的核心是 3 号位、搭档是 4 号位，野区游走也算 4 号位；同路之内再按经济和英雄定位分核心与辅助。分路数据只有 OpenDota 解析过的比赛才有——没解析的开庭时会自动请求解析，解析落地前的位置只能按经济推定。</p>' +
+      '<p>责任占比不搞一刀切，五个人五把尺子——先看位置职责，再看英雄特性：1 号位大哥查发育（GPM）和后期伤害、每死一次都断节奏；2 号位查对线、节奏和参团；3 号位先手查参团开团、为开团而死轻判，伤害和钱只轻看；4 号位查游走参团和进攻眼；5 号位几乎不查伤害和 GPM，专查插眼、参团和救人。</p>' +
+      '<p>英雄特性再修正一层：有逃生的英雄死得多更丢人，肉盾顶前排吃伤害、死得多不额外加判；靠技能打伤害的法师伤害低是重罪，后期大核前期埋头发育参团低只轻判，带推进的英雄另查塔伤，能治疗的英雄（巫医、戴泽、神谕者这类）另查治疗量。打团时的阵亡不再单独记一账，已解析的比赛只另查送出经济这一本总账。五人得分归一化为 100%，不设单人封顶——锅有多大就分多大。</p>';
+  var factorItems = v.players.map(function(p){
+    return '<li><b>' + esc(p.name) + '（' + esc(p.heroCn) + '）' + p.sharePct + '%</b>：' +
+      esc(p.factors.length > 0 ? p.factors.join("；")
+        : celebration ? "本职都做到了，没有特别突出的单项" : "各项数据都在正常区间") + '</li>';
+  }).join("");
+  return '<section class="closing-sec"><div class="closing-wrap">' +
+    '<img src="assets/' + (celebration ? "celebration-closing.webp" : "judge-closing.webp") + '" alt="" data-artwork="true">' +
+    '<div class="closing-shade' + (celebration ? " celebration" : "") + '"></div>' +
+    '<div class="closing-text"><p>' + (celebration ? "本局已庆功。<br>下局，再立新功。" : "本局已结案。<br>下局，再来翻案。") + '</p></div></div>' +
+    '<button type="button" class="algo-btn" data-export-hide="true" id="algo-toggle" aria-expanded="false">' +
+      (celebration ? "功劳是怎么算出来的" : "这锅是怎么算出来的") + '</button>' +
+    '<div class="algo-box" id="algo-box" hidden>' + algoParas + '<ul>' + factorItems + '</ul></div>' +
+    '<p class="disclaimer">娱乐向趣味分析：' + (celebration ? "功劳占比" : "责任占比") + '由本场公开数据按固定算法计算，非官方结论，<br>输赢是五个人的事，别真拿去拷打队友。<br>数据来源：OpenDota 公开 API · 静态版在你的浏览器里本地计算</p>' +
+    '</section>';
+}
+function exportZoneHtml(cls){
+  return '<div class="export-zone ' + cls + '" data-export-hide="true">' +
+    '<button type="button" class="export-btn font-display" data-export-btn>导出长图</button>' +
+    '<p class="export-err" data-export-err hidden></p></div>';
+}
+function verdictHtml(v){
+  var celebration = v.mode === "celebration";
+  var meta = fmtDate(v.startTime) + ' ' + fmtTime(v.startTime) + ' · ' +
+    (celebration ? v.focusSide + '获胜 · 庆功宴' : v.focusSide + '败方分锅') +
+    (v.userInMatch ? (v.userWon ? ' · 你就在胜方之中' : ' · 你就在败方之中') : '');
+  return '<p class="verdict-meta">' + esc(meta) + '</p>' +
+    exportZoneHtml("") +
+    '<div id="capture-root">' +
+      '<div id="export-brand" aria-hidden="true" style="display:none;align-items:baseline;justify-content:space-between;padding-bottom:.25rem">' +
+        '<span class="font-display" style="font-size:1.25rem;font-weight:700;letter-spacing:.05em;color:var(--accent)">好好分锅</span>' +
+        '<span style="font-size:11px;letter-spacing:.3em;color:var(--dim)">DOTA 2 · 趣味分锅</span></div>' +
+      scrollHtml(v) +
+      '<section class="players-sec" aria-label="' + (celebration ? "论功行赏" : "五人锐评") + '">' +
+        '<div class="players-head"><h2 class="font-display">' + (celebration ? "论功行赏" : "五人锐评") + '</h2>' +
+        '<span>' + (celebration ? "胜方 · 功劳占比（合计 100%）" : "败方 · 责任占比（合计 100%）") + '</span></div>' +
+        '<div>' + v.players.map(function(p, i){ return playerRowHtml(p, i, v.mode); }).join("") + '</div>' +
+      '</section>' +
+      storyHtml(v) +
+      closingHtml(v) +
+    '</div>' +
+    exportZoneHtml("bottom");
+}
+
+async function openMatch(matchId){
+  showVerdictView();
+  var body = $("verdict-body");
+  if (verdictCache.has(matchId)) {
+    currentVerdict = verdictCache.get(matchId);
+    body.innerHTML = verdictHtml(currentVerdict);
+    wireVerdict();
+    return;
+  }
+  body.innerHTML = '<p class="state-msg">正在升堂、调取本场卷宗…<span class="sub">没被 OpenDota 解析过的比赛会自动请求解析，可能要多等一分钟左右。</span></p>';
+  var match = await fetchMatch(matchId);
+  if (!usableMatch(match)) {
+    currentVerdict = null;
+    body.innerHTML = '<div class="state-msg"><span style="color:var(--lose-fg)">OpenDota 上没查到这场比赛。确认一下比赛 ID，或者这场太新、还没被收录。</span>' +
+      '<span class="sub">比赛 ' + matchId + ' · 核对一下 ID 再试。</span><br>' +
+      '<button type="button" class="btn-outline" id="verdict-retry-btn">重新升堂</button></div>';
+    $("verdict-retry-btn").addEventListener("click", function(){ openMatch(matchId); });
+    return;
+  }
+  if (!isParsedMatch(match)) {
+    await requestParse(matchId);
+    body.innerHTML = '<p class="state-msg">这场还没被 OpenDota 解析，已替你请求解析，正在等回放数据落地…<span class="sub" id="parse-progress">解析中 · 第 1 次查看</span></p>';
+    match = await pollForParsed(matchId, match, function(n){
+      var el = $("parse-progress");
+      if (el) el.textContent = "解析中 · 第 " + (n + 1) + " 次查看（最多约 80 秒）";
+    });
+  }
+  var verdict = analyzeMatch(match);
+  verdictCache.set(matchId, verdict);
+  currentVerdict = verdict;
+  body.innerHTML = verdictHtml(verdict);
+  wireVerdict();
+}
+
+function wireVerdict(){
+  var toggle = $("algo-toggle");
+  if (toggle) {
+    toggle.addEventListener("click", function(){
+      var box = $("algo-box");
+      var open = box.hidden;
+      box.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      var celebration = currentVerdict && currentVerdict.mode === "celebration";
+      toggle.textContent = open
+        ? (celebration ? "收起分功算法" : "收起分锅算法")
+        : (celebration ? "功劳是怎么算出来的" : "这锅是怎么算出来的");
+    });
+  }
+  document.querySelectorAll("[data-export-btn]").forEach(function(btn){
+    btn.addEventListener("click", handleExport);
+  });
+}
+
+async function handleExport(){
+  var node = $("capture-root");
+  if (!node || exporting || !currentVerdict) return;
+  exporting = true;
+  document.querySelectorAll("[data-export-btn]").forEach(function(b){
+    b.disabled = true; b.textContent = "正在生成长图…";
+  });
+  document.querySelectorAll("[data-export-err]").forEach(function(e){ e.hidden = true; });
+  var brand = $("export-brand");
+  try {
+    if (brand) brand.style.display = "flex";
+    await sleep(90);
+    await document.fonts.ready;
+    var blob = await captureNodeToPng(node);
+    showExportModal(blob, currentVerdict);
+  } catch (e) {
+    document.querySelectorAll("[data-export-err]").forEach(function(el){
+      el.hidden = false; el.textContent = "长图没生成出来，再点一次试试。";
+    });
+  } finally {
+    if (brand) brand.style.display = "none";
+    exporting = false;
+    document.querySelectorAll("[data-export-btn]").forEach(function(b){
+      b.disabled = false; b.textContent = "导出长图";
+    });
+  }
+}
+
+function showExportModal(blob, verdict){
+  var celebration = verdict.mode === "celebration";
+  var fileName = "好好分锅-" + (celebration ? "庆功宴" : "分锅") + "-" + verdict.matchId + ".png";
+  var url = URL.createObjectURL(blob);
+  var root = $("export-modal-root");
+  root.innerHTML =
+    '<div class="modal" role="dialog" aria-modal="true" aria-label="导出的长图预览">' +
+      '<div class="modal-head"><p>长图已生成</p>' +
+      '<button type="button" class="modal-close" id="modal-close-btn">关闭</button></div>' +
+      '<div class="modal-scroll"><img src="' + url + '" alt="' + (celebration ? "庆功宴" : "分锅") + '长图，比赛 ' + verdict.matchId + '">' +
+      '<p class="modal-tip">也可以长按图片直接保存到相册。</p></div>' +
+      '<div class="modal-foot"><button type="button" class="modal-save" id="modal-save-btn">保存图片</button>' +
+      '<p class="modal-tip">会打开系统面板：可以存到相册，也能直接发给队友。</p>' +
+      '<p class="modal-tip" id="modal-note" hidden></p></div>' +
+    '</div>';
+  function close(){
+    root.innerHTML = "";
+    URL.revokeObjectURL(url);
+  }
+  $("modal-close-btn").addEventListener("click", close);
+  $("modal-save-btn").addEventListener("click", async function(){
+    var note = $("modal-note");
+    if (note) note.hidden = true;
+    try {
+      var file = new File([blob], fileName, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (note) { note.hidden = false; note.textContent = "已开始下载；要是没看到下载，长按上面的图片也能存进相册。"; }
+  });
+}
+
+/* ================= wiring ================= */
+document.addEventListener("click", function(e){
+  var btn = e.target.closest("[data-open-match]");
+  if (btn) openMatch(Number(btn.getAttribute("data-open-match")));
+});
+$("back-btn").addEventListener("click", showHome);
+$("search-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var value = $("match-id-input").value.trim();
+  var hint = $("search-hint");
+  if (!/^\d{6,12}$/.test(value)) {
+    hint.textContent = "输入一串比赛 ID（纯数字），比如 9072545120。";
+    hint.classList.add("err");
+    return;
+  }
+  hint.textContent = "队友的、对手的、职业比赛的——有 ID 就能分。";
+  hint.classList.remove("err");
+  openMatch(Number(value));
+});
+
+loadSquad();
+loadMyPage(0);
+</script>
+
+  </body>
+</html>
